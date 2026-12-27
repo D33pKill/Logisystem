@@ -3,6 +3,10 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useApp } from '../context/AppContext'
 import { FileText, DollarSign, ChevronRight, CheckCircle, Truck, Calculator, Info, Eye, EyeOff } from 'lucide-react'
 import toast from 'react-hot-toast'
+import FotosViaje from '../components/FotosViaje'
+import ViajesList from './ViajesList'
+import { calcularMontos } from '../utils/viajes'
+import { guardarFotos } from '../utils/fotos'
 
 const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`
 
@@ -12,8 +16,8 @@ const TABS = [
 ]
 
 // ─── FORMULARIO FLETE ──────────────────────────────────────────────────────────
-function FleteForm({ onNavigate }) {
-    const { camiones, maestros, empleados, tarifas, addFlete, isAdmin, getTarifaValor } = useApp()
+function FleteForm() {
+    const { camiones, maestros, empleados, addFlete, updateFlete, isAdmin, getTarifaValor } = useApp()
     const camionesActivos = camiones.filter(c => !c.is_deleted)
     const tiposOp = maestros.tiposOperacion.filter(t => !t.is_deleted)
     const choferes = empleados.filter(e => !e.is_deleted)
@@ -23,12 +27,15 @@ function FleteForm({ onNavigate }) {
         camionId: '',
         empleadoId: '',
         folio: '',
+        proforma: '',
+        factura: '',
         montoCliente: '',
         tipoOperacionId: '',
         aplicarIva: false,
         descripcion: '',
     })
     const [saved, setSaved] = useState(false)
+    const [fotos, setFotos] = useState([])
 
     const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }))
 
@@ -40,7 +47,7 @@ function FleteForm({ onNavigate }) {
         : null
 
     const montoNum = Number(form.montoCliente) || 0
-    const montoBase = form.aplicarIva ? Math.round(montoNum / 1.19) : montoNum
+    const { neto: montoBase, iva, total } = calcularMontos(montoNum, form.aplicarIva)
     const utilidad = tarifa !== null ? montoBase - tarifa : null
 
     const handleSubmit = (e) => {
@@ -49,16 +56,21 @@ function FleteForm({ onNavigate }) {
             toast.error('Completa todos los campos obligatorios')
             return
         }
-        addFlete({
+        const nuevo = addFlete({
             ...form,
             camionId: Number(form.camionId),
             tipoOperacionId: Number(form.tipoOperacionId),
             montoCliente: Number(form.montoCliente),
             empleadoId: form.empleadoId ? Number(form.empleadoId) : null,
         })
-        toast.success('✅ Ingreso registrado correctamente')
+        if (fotos.length) {
+            guardarFotos(nuevo.id, fotos)
+                .then(() => updateFlete(nuevo.id, { numFotos: fotos.length }))
+                .catch(() => toast.error('El viaje se guardó, pero las fotos no'))
+        }
+        toast.success('✅ Viaje anotado en por cobrar')
         setSaved(true)
-        setTimeout(() => { setSaved(false); setForm({ fecha: new Date().toISOString().split('T')[0], camionId: '', empleadoId: '', folio: '', montoCliente: '', tipoOperacionId: '', aplicarIva: false, descripcion: '' }) }, 2000)
+        setTimeout(() => { setSaved(false); setFotos([]); setForm({ fecha: new Date().toISOString().split('T')[0], camionId: '', empleadoId: '', folio: '', proforma: '', factura: '', montoCliente: '', tipoOperacionId: '', aplicarIva: false, descripcion: '' }) }, 2000)
     }
 
     if (saved) {
@@ -67,8 +79,8 @@ function FleteForm({ onNavigate }) {
                 <div className="w-20 h-20 rounded-full bg-emerald-500/20 flex items-center justify-center mb-4">
                     <CheckCircle className="w-10 h-10 text-emerald-400" />
                 </div>
-                <h3 className="text-xl font-bold text-zinc-200 mb-1">¡Ingreso Guardado!</h3>
-                <p className="text-zinc-500 text-sm">El registro se guardó correctamente.</p>
+                <h3 className="text-xl font-bold text-zinc-200 mb-1">¡Viaje Guardado!</h3>
+                <p className="text-zinc-500 text-sm">Quedó en viajes por cobrar.</p>
             </motion.div>
         )
     }
@@ -141,9 +153,19 @@ function FleteForm({ onNavigate }) {
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-amber-500 transition-all text-base" />
             </div>
 
+            {/* Proforma y Factura */}
+            {[['proforma', '🧾 Proforma'], ['factura', '🔢 N° de Factura']].map(([campo, etiqueta]) => (
+                <div key={campo}>
+                    <label className="block text-sm font-bold text-zinc-300 mb-2">{etiqueta} <span className="text-zinc-600 font-normal">(opcional)</span></label>
+                    <input type="text" value={form[campo]} onChange={e => set(campo, e.target.value)}
+                        placeholder="Se puede completar después"
+                        className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-amber-500 transition-all text-base" />
+                </div>
+            ))}
+
             {/* Monto Cliente */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">💰 Monto que paga el Cliente *</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">💰 Monto del viaje (sin IVA) *</label>
                 <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-bold text-lg">$</span>
                     <input type="number" value={form.montoCliente} onChange={e => set('montoCliente', e.target.value)}
@@ -156,7 +178,7 @@ function FleteForm({ onNavigate }) {
             <div className="flex items-center justify-between p-4 glass-dark rounded-xl border border-dark-border">
                 <div>
                     <p className="text-sm font-bold text-zinc-300">Aplicar IVA (19%)</p>
-                    <p className="text-xs text-zinc-600">Descuenta el IVA del monto ingresado</p>
+                    <p className="text-xs text-zinc-600">Suma el IVA al monto ingresado</p>
                 </div>
                 <button type="button" onClick={() => set('aplicarIva', !form.aplicarIva)}
                     className={`relative w-12 h-6 rounded-full transition-all duration-300 ${form.aplicarIva ? 'bg-amber-500' : 'bg-zinc-700'}`}>
@@ -173,13 +195,19 @@ function FleteForm({ onNavigate }) {
                         <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">Calculadora</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                        <span className="text-zinc-400">Monto Cliente</span>
+                        <span className="text-zinc-400">Monto del viaje</span>
                         <span className="text-zinc-200 font-semibold">{fmt(montoNum)}</span>
                     </div>
                     {form.aplicarIva && (
                         <div className="flex justify-between text-sm">
-                            <span className="text-zinc-400">Monto Base (sin IVA)</span>
-                            <span className="text-zinc-200 font-semibold">{fmt(montoBase)}</span>
+                            <span className="text-zinc-400">IVA (19%)</span>
+                            <span className="text-zinc-200 font-semibold">+{fmt(iva)}</span>
+                        </div>
+                    )}
+                    {form.aplicarIva && (
+                        <div className="flex justify-between text-sm">
+                            <span className="text-zinc-200 font-bold">Total a cobrar</span>
+                            <span className="text-zinc-100 font-black">{fmt(total)}</span>
                         </div>
                     )}
                     {tarifa !== null && (
@@ -205,13 +233,47 @@ function FleteForm({ onNavigate }) {
                     className="w-full px-4 py-3 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-amber-500 transition-all text-sm resize-none" />
             </div>
 
+            {/* Fotos */}
+            <div>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">📷 Fotos <span className="text-zinc-600 font-normal">(opcional, máx. 4)</span></label>
+                <FotosViaje fotos={fotos} onChange={setFotos} />
+            </div>
+
             {/* Botón Guardar */}
             <motion.button type="submit"
                 className="w-full h-14 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-xl font-black text-lg shadow-lg shadow-amber-500/30"
                 whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                💾 GUARDAR INGRESO
+                💾 GUARDAR VIAJE
             </motion.button>
         </form>
+    )
+}
+
+// ─── INGRESOS (VIAJES) ─────────────────────────────────────────────────────────
+function IngresosPanel() {
+    const { fletes } = useApp()
+    const [seccion, setSeccion] = useState('anotar')
+    const porCobrar = fletes.filter(f => !f.is_deleted && f.pagado === false).length
+    const secciones = [
+        { id: 'anotar', label: 'Anotar viaje' },
+        { id: 'porCobrar', label: `Viajes por cobrar (${porCobrar})` },
+        { id: 'viajes', label: 'Viajes' },
+    ]
+
+    return (
+        <div>
+            <div className="flex gap-1 mb-5 border-b border-zinc-800">
+                {secciones.map(s => (
+                    <button key={s.id} type="button" onClick={() => setSeccion(s.id)}
+                        className={`flex-1 pb-2 text-xs font-bold border-b-2 transition-all ${seccion === s.id ? 'border-amber-500 text-amber-400' : 'border-transparent text-zinc-500'}`}>
+                        {s.label}
+                    </button>
+                ))}
+            </div>
+            {seccion === 'anotar' && <FleteForm />}
+            {seccion === 'porCobrar' && <ViajesList key="porCobrar" pagados={false} />}
+            {seccion === 'viajes' && <ViajesList key="viajes" pagados />}
+        </div>
     )
 }
 
@@ -339,7 +401,7 @@ function GastoForm() {
 }
 
 // ─── VISTA PRINCIPAL ──────────────────────────────────────────────────────────
-export default function OperacionesView({ onNavigate }) {
+export default function OperacionesView() {
     const [activeTab, setActiveTab] = useState('flete')
 
     return (
@@ -347,7 +409,7 @@ export default function OperacionesView({ onNavigate }) {
             {/* Header */}
             <div className="pt-6 pb-5">
                 <h1 className="text-2xl font-bold text-zinc-100">Operaciones</h1>
-                <p className="text-zinc-500 text-sm">Registra rutas y gastos</p>
+                <p className="text-zinc-500 text-sm">Registra viajes y gastos</p>
             </div>
 
             {/* Tabs */}
@@ -382,7 +444,7 @@ export default function OperacionesView({ onNavigate }) {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
                 >
-                    {activeTab === 'flete' ? <FleteForm onNavigate={onNavigate} /> : <GastoForm />}
+                    {activeTab === 'flete' ? <IngresosPanel /> : <GastoForm />}
                 </motion.div>
             </AnimatePresence>
         </div>

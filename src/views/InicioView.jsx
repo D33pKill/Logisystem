@@ -202,12 +202,12 @@ export default function InicioView({ onNavigate }) {
                                                 : `Gasto · ${item.patente}`
                                             }
                                         </p>
-                                        <p className="text-xs text-zinc-600">{item.fecha}</p>
+                                        <p className="text-xs text-zinc-600">{item.fecha}{item._tipo === 'flete' && item.pagado === false ? ' · Por cobrar' : ''}</p>
                                     </div>
                                 </div>
                                 {isAdmin && (
-                                    <p className={`text-sm font-bold ${item._tipo === 'flete' ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                        {item._tipo === 'flete' ? '+' : '-'}{fmt(item._tipo === 'flete' ? item.montoCliente : item.monto)}
+                                    <p className={`text-sm font-bold ${item._tipo === 'gasto' ? 'text-rose-400' : item.pagado === false ? 'text-amber-400' : 'text-emerald-400'}`}>
+                                        {item._tipo === 'flete' ? '+' : '-'}{fmt(item._tipo === 'flete' ? (item.montoTotal ?? item.montoCliente) : item.monto)}
                                     </p>
                                 )}
                             </motion.div>

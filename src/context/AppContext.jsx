@@ -10,6 +10,8 @@ import {
     auditLogInicial,
     USUARIOS
 } from '../data/mockData'
+import { calcularMontos, estaPagado, totalViaje } from '../utils/viajes'
+import { borrarTodasLasFotos } from '../utils/fotos'
 
 const AppContext = createContext()
 
@@ -230,7 +232,7 @@ export const AppProvider = ({ children }) => {
         const camion = camiones.find(c => c.id === data.camionId)
         const empleado = empleados.find(e => e.id === data.empleadoId)
         const tarifa = getTarifaValor(data.camionId, data.tipoOperacionId)
-        const montoBase = data.aplicarIva ? Math.round(data.montoCliente / 1.19) : data.montoCliente
+        const { neto: montoBase, iva, total } = calcularMontos(data.montoCliente, data.aplicarIva)
         const utilidad = tarifa !== null ? montoBase - tarifa : null
 
         const nuevo = {
@@ -245,6 +247,13 @@ export const AppProvider = ({ children }) => {
             tipoOperacionId: data.tipoOperacionId,
             aplicarIva: data.aplicarIva || false,
             montoBase,
+            iva,
+            montoTotal: total,
+            proforma: data.proforma?.trim() || '',
+            factura: data.factura?.trim() || '',
+            numFotos: 0,
+            pagado: false,
+            fechaPago: null,
             tarifaCamion: tarifa,
             utilidad,
             descripcion: data.descripcion || '',
@@ -255,6 +264,17 @@ export const AppProvider = ({ children }) => {
         setFletesState(prev => [nuevo, ...prev])
         logAction('Registró ingreso', `Folio ${data.folio} - Patente ${nuevo.patente}${empleado ? ' - ' + empleado.nombre : ''}`)
         return nuevo
+    }
+
+    const updateFlete = (id, cambios) => {
+        setFletesState(prev => prev.map(x => x.id === id ? { ...x, ...cambios } : x))
+        logAction('Actualizó viaje', `ID ${id}`)
+    }
+
+    const marcarPago = (id, pagado) => {
+        const f = fletes.find(x => x.id === id)
+        setFletesState(prev => prev.map(x => x.id === id ? { ...x, pagado, fechaPago: pagado ? new Date().toISOString() : null } : x))
+        logAction(pagado ? 'Marcó viaje pagado' : 'Devolvió viaje a por cobrar', `Folio ${f?.folio || id}`)
     }
 
     const deleteFlete = (id) => {
@@ -327,15 +347,18 @@ export const AppProvider = ({ children }) => {
         const fletesActivos = fletes.filter(f => !f.is_deleted)
         const gastosActivos = gastos.filter(g => !g.is_deleted)
 
-        const ingresosMes = fletesActivos
+        // Solo cuenta lo ya cobrado
+        const cobrados = fletesActivos.filter(estaPagado)
+
+        const ingresosMes = cobrados
             .filter(f => f.fecha?.startsWith(mesActual))
-            .reduce((sum, f) => sum + (f.montoCliente || 0), 0)
+            .reduce((sum, f) => sum + totalViaje(f), 0)
 
         const egresosMes = gastosActivos
             .filter(g => g.fecha?.startsWith(mesActual))
             .reduce((sum, g) => sum + (g.monto || 0), 0)
 
-        const saldoCaja = fletesActivos.reduce((sum, f) => sum + (f.montoCliente || 0), 0)
+        const saldoCaja = cobrados.reduce((sum, f) => sum + totalViaje(f), 0)
             - gastosActivos.reduce((sum, g) => sum + (g.monto || 0), 0)
 
         return { ingresosMes, egresosMes, saldoCaja }
@@ -361,7 +384,8 @@ export const AppProvider = ({ children }) => {
     }
 
     // ─── RESET FACTORY ─────────────────────────────────────────────────────────
-    const resetToFactory = () => {
+    const resetToFactory = async () => {
+        await borrarTodasLasFotos().catch(e => console.error('Error borrando fotos:', e))
         Object.values(STORAGE_KEYS).forEach(key => localStorage.removeItem(key))
         window.location.reload()
     }
@@ -400,6 +424,8 @@ export const AppProvider = ({ children }) => {
         // Fletes
         fletes,
         addFlete,
+        updateFlete,
+        marcarPago,
         deleteFlete,
 
         // Gastos
