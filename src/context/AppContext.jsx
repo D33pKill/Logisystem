@@ -10,7 +10,7 @@ import {
     auditLogInicial,
     USUARIOS
 } from '../data/mockData'
-import { calcularMontos, estaPagado, totalViaje } from '../utils/viajes'
+import { montosDe, tarifaDe, estaPagado, totalViaje } from '../utils/viajes'
 import { borrarTodasLasFotos } from '../utils/fotos'
 
 const AppContext = createContext()
@@ -228,21 +228,20 @@ export const AppProvider = ({ children }) => {
     }
 
     // ─── FLETES ────────────────────────────────────────────────────────────────
-    const addFlete = (data) => {
+    // Todo lo que sale del formulario, con sus cálculos. previo: el viaje que se está modificando.
+    const datosFlete = (data, previo) => {
         const camion = camiones.find(c => c.id === data.camionId)
         const empleado = empleados.find(e => e.id === data.empleadoId)
-        const tarifa = getTarifaValor(data.camionId, data.tipoOperacionId)
-        const { neto: montoBase, iva, total } = calcularMontos(data.montoCliente, data.aplicarIva)
-        const utilidad = tarifa !== null ? montoBase - tarifa : null
+        const tarifa = tarifaDe(data, previo, getTarifaValor)
+        const { neto: montoBase, iva, total } = montosDe(data, previo)
 
-        const nuevo = {
-            id: Date.now(),
+        return {
             fecha: data.fecha,
             camionId: data.camionId,
             patente: camion?.patente || 'N/A',
             empleadoId: data.empleadoId || null,
             nombreEmpleado: empleado?.nombre || null,
-            folio: data.folio,
+            folio: data.folio?.trim() || '',
             montoCliente: data.montoCliente,
             tipoOperacionId: data.tipoOperacionId,
             aplicarIva: data.aplicarIva || false,
@@ -251,24 +250,46 @@ export const AppProvider = ({ children }) => {
             montoTotal: total,
             proforma: data.proforma?.trim() || '',
             factura: data.factura?.trim() || '',
+            tarifaCamion: tarifa,
+            utilidad: tarifa !== null ? montoBase - tarifa : null,
+            descripcion: data.descripcion || '',
+        }
+    }
+
+    const addFlete = (data) => {
+        const nuevo = {
+            id: Date.now(),
+            ...datosFlete(data),
             numFotos: 0,
             pagado: false,
             fechaPago: null,
-            tarifaCamion: tarifa,
-            utilidad,
-            descripcion: data.descripcion || '',
             is_deleted: false,
             creadoPor: currentUser?.nombre || 'Sistema',
             creadoEn: new Date().toISOString()
         }
         setFletesState(prev => [nuevo, ...prev])
-        logAction('Registró ingreso', `Folio ${data.folio} - Patente ${nuevo.patente}${empleado ? ' - ' + empleado.nombre : ''}`)
+        logAction('Registró ingreso', `Folio ${nuevo.folio} - Patente ${nuevo.patente}${nuevo.nombreEmpleado ? ' - ' + nuevo.nombreEmpleado : ''}`)
         return nuevo
     }
 
     const updateFlete = (id, cambios) => {
         setFletesState(prev => prev.map(x => x.id === id ? { ...x, ...cambios } : x))
         logAction('Actualizó viaje', `ID ${id}`)
+    }
+
+    const editarFlete = (id, data) => {
+        const previo = fletes.find(x => x.id === id)
+        if (!previo) return
+        const cambios = datosFlete(data, previo)
+        setFletesState(prev => prev.map(x => x.id === id ? { ...x, ...cambios } : x))
+        // El registro dice qué cambió, con el valor de antes y el de ahora
+        const campos = { fecha: 'fecha', patente: 'patente', nombreEmpleado: 'chofer', folio: 'ID', proforma: 'proforma', factura: 'factura', montoTotal: 'total', descripcion: 'notas' }
+        const ver = v => v === null || v === undefined || v === '' ? 'vacío' : v
+        const detalle = Object.entries(campos)
+            .map(([k, nombre]) => [nombre, ver(k === 'montoTotal' ? totalViaje(previo) : previo[k]), ver(cambios[k])])
+            .filter(([, antes, ahora]) => antes !== ahora)
+            .map(([nombre, antes, ahora]) => `${nombre}: ${antes} a ${ahora}`)
+        logAction('Modificó viaje', `Folio ${previo.folio || id}${detalle.length ? ' - ' + detalle.join(', ') : ''}`)
     }
 
     const marcarPago = (id, pagado) => {
@@ -425,6 +446,7 @@ export const AppProvider = ({ children }) => {
         fletes,
         addFlete,
         updateFlete,
+        editarFlete,
         marcarPago,
         deleteFlete,
 
