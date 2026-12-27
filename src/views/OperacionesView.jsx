@@ -68,7 +68,7 @@ function FleteForm() {
                 .then(() => updateFlete(nuevo.id, { numFotos: fotos.length }))
                 .catch(() => toast.error('El viaje se guardó, pero las fotos no'))
         }
-        toast.success('✅ Viaje anotado en por cobrar')
+        toast.success('Viaje anotado en por cobrar')
         setSaved(true)
         setTimeout(() => { setSaved(false); setFotos([]); setForm({ fecha: new Date().toISOString().split('T')[0], camionId: '', empleadoId: '', folio: '', proforma: '', factura: '', montoCliente: '', tipoOperacionId: '', aplicarIva: false, descripcion: '' }) }, 2000)
     }
@@ -89,14 +89,14 @@ function FleteForm() {
         <form onSubmit={handleSubmit} className="space-y-4">
             {/* Fecha */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">📅 Fecha *</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Fecha *</label>
                 <input type="date" value={form.fecha} onChange={e => set('fecha', e.target.value)}
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-amber-500 transition-all text-base" required />
             </div>
 
             {/* Patente */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">🚛 Camión / Patente *</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Camión / Patente *</label>
                 <select value={form.camionId} onChange={e => { set('camionId', e.target.value); set('tipoOperacionId', '') }}
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-amber-500 transition-all text-base appearance-none" required>
                     <option value="">— Seleccionar camión —</option>
@@ -108,7 +108,7 @@ function FleteForm() {
 
             {/* Tipo de Operación */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">📋 Tipo de Operación *</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Tipo de Operación *</label>
                 <select value={form.tipoOperacionId} onChange={e => set('tipoOperacionId', e.target.value)}
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-amber-500 transition-all text-base appearance-none" required>
                     <option value="">— Seleccionar tipo —</option>
@@ -135,7 +135,7 @@ function FleteForm() {
 
             {/* Chofer Asignado */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">👷 Chofer Asignado <span className="text-zinc-600 font-normal">(opcional)</span></label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Chofer Asignado <span className="text-zinc-600 font-normal">(opcional)</span></label>
                 <select value={form.empleadoId} onChange={e => set('empleadoId', e.target.value)}
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-amber-500 transition-all text-base appearance-none">
                     <option value="">— Sin chofer asignado —</option>
@@ -147,14 +147,14 @@ function FleteForm() {
 
             {/* Folio */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">📄 Folio / Ruta</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Folio / Ruta</label>
                 <input type="text" value={form.folio} onChange={e => set('folio', e.target.value)}
                     placeholder="Ej: 001234"
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-amber-500 transition-all text-base" />
             </div>
 
             {/* Proforma y Factura */}
-            {[['proforma', '🧾 Proforma'], ['factura', '🔢 N° de Factura']].map(([campo, etiqueta]) => (
+            {[['proforma', 'Proforma'], ['factura', 'N° de Factura']].map(([campo, etiqueta]) => (
                 <div key={campo}>
                     <label className="block text-sm font-bold text-zinc-300 mb-2">{etiqueta} <span className="text-zinc-600 font-normal">(opcional)</span></label>
                     <input type="text" value={form[campo]} onChange={e => set(campo, e.target.value)}
@@ -165,7 +165,7 @@ function FleteForm() {
 
             {/* Monto Cliente */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">💰 Monto del viaje (sin IVA) *</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Monto del viaje (sin IVA) *</label>
                 <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-bold text-lg">$</span>
                     <input type="number" value={form.montoCliente} onChange={e => set('montoCliente', e.target.value)}
@@ -192,7 +192,7 @@ function FleteForm() {
                     className="p-4 bg-zinc-900/80 border border-zinc-700 rounded-xl space-y-2">
                     <div className="flex items-center gap-2 mb-3">
                         <Calculator className="w-4 h-4 text-amber-400" />
-                        <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">Calculadora</span>
+                        <span className="text-xs font-bold text-amber-400">Calculadora</span>
                     </div>
                     <div className="flex justify-between text-sm">
                         <span className="text-zinc-400">Monto del viaje</span>
@@ -207,7 +207,7 @@ function FleteForm() {
                     {form.aplicarIva && (
                         <div className="flex justify-between text-sm">
                             <span className="text-zinc-200 font-bold">Total a cobrar</span>
-                            <span className="text-zinc-100 font-black">{fmt(total)}</span>
+                            <span className="text-zinc-100 font-bold">{fmt(total)}</span>
                         </div>
                     )}
                     {tarifa !== null && (
@@ -218,7 +218,7 @@ function FleteForm() {
                             </div>
                             <div className="flex justify-between text-sm pt-2 border-t border-zinc-700">
                                 <span className="text-zinc-200 font-bold">Utilidad</span>
-                                <span className={`font-black text-base ${utilidad >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{fmt(utilidad)}</span>
+                                <span className={`font-bold text-base ${utilidad >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{fmt(utilidad)}</span>
                             </div>
                         </>
                     )}
@@ -227,7 +227,7 @@ function FleteForm() {
 
             {/* Descripción */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">📝 Notas (opcional)</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Notas (opcional)</label>
                 <textarea value={form.descripcion} onChange={e => set('descripcion', e.target.value)}
                     rows={2} placeholder="Observaciones adicionales..."
                     className="w-full px-4 py-3 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-amber-500 transition-all text-sm resize-none" />
@@ -235,24 +235,23 @@ function FleteForm() {
 
             {/* Fotos */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">📷 Fotos <span className="text-zinc-600 font-normal">(opcional, máx. 4)</span></label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Fotos <span className="text-zinc-600 font-normal">(opcional, máx. 4)</span></label>
                 <FotosViaje fotos={fotos} onChange={setFotos} />
             </div>
 
             {/* Botón Guardar */}
             <motion.button type="submit"
-                className="w-full h-14 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-xl font-black text-lg shadow-lg shadow-amber-500/30"
-                whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                💾 GUARDAR VIAJE
+                className="w-full h-14 bg-amber-500 text-white rounded-xl font-bold text-lg">
+                Guardar viaje
             </motion.button>
         </form>
     )
 }
 
 // ─── INGRESOS (VIAJES) ─────────────────────────────────────────────────────────
-function IngresosPanel() {
+function IngresosPanel({ inicial = 'anotar' }) {
     const { fletes } = useApp()
-    const [seccion, setSeccion] = useState('anotar')
+    const [seccion, setSeccion] = useState(inicial)
     const porCobrar = fletes.filter(f => !f.is_deleted && f.pagado === false).length
     const secciones = [
         { id: 'anotar', label: 'Anotar viaje' },
@@ -309,7 +308,7 @@ function GastoForm() {
             bancoId: Number(form.bancoId) || null,
             monto: Number(form.monto),
         })
-        toast.success('✅ Gasto registrado correctamente')
+        toast.success('Gasto registrado correctamente')
         setSaved(true)
         setTimeout(() => { setSaved(false); setForm({ fecha: new Date().toISOString().split('T')[0], camionId: '', categoriaId: '', bancoId: '', monto: '', descripcion: '' }) }, 2000)
     }
@@ -330,14 +329,14 @@ function GastoForm() {
         <form onSubmit={handleSubmit} className="space-y-4">
             {/* Fecha */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">📅 Fecha *</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Fecha *</label>
                 <input type="date" value={form.fecha} onChange={e => set('fecha', e.target.value)}
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-rose-500 transition-all text-base" required />
             </div>
 
             {/* Camión */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">🚛 Camión / Patente *</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Camión / Patente *</label>
                 <select value={form.camionId} onChange={e => set('camionId', e.target.value)}
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-rose-500 transition-all text-base appearance-none" required>
                     <option value="">— Seleccionar camión —</option>
@@ -349,7 +348,7 @@ function GastoForm() {
 
             {/* Categoría */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">🏷️ Categoría de Gasto *</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Categoría de Gasto *</label>
                 <select value={form.categoriaId} onChange={e => set('categoriaId', e.target.value)}
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-rose-500 transition-all text-base appearance-none" required>
                     <option value="">— Seleccionar categoría —</option>
@@ -361,7 +360,7 @@ function GastoForm() {
 
             {/* Banco */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">🏦 Banco / Cuenta</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Banco / Cuenta</label>
                 <select value={form.bancoId} onChange={e => set('bancoId', e.target.value)}
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-rose-500 transition-all text-base appearance-none">
                     <option value="">— Seleccionar banco —</option>
@@ -373,7 +372,7 @@ function GastoForm() {
 
             {/* Monto */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">💸 Monto *</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Monto *</label>
                 <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-bold text-lg">$</span>
                     <input type="number" value={form.monto} onChange={e => set('monto', e.target.value)}
@@ -384,7 +383,7 @@ function GastoForm() {
 
             {/* Descripción */}
             <div>
-                <label className="block text-sm font-bold text-zinc-300 mb-2">📝 Descripción</label>
+                <label className="block text-sm font-bold text-zinc-300 mb-2">Descripción</label>
                 <textarea value={form.descripcion} onChange={e => set('descripcion', e.target.value)}
                     rows={2} placeholder="¿En qué se gastó?"
                     className="w-full px-4 py-3 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-rose-500 transition-all text-sm resize-none" />
@@ -392,17 +391,16 @@ function GastoForm() {
 
             {/* Botón Guardar */}
             <motion.button type="submit"
-                className="w-full h-14 bg-gradient-to-r from-rose-500 to-rose-600 text-white rounded-xl font-black text-lg shadow-lg shadow-rose-500/30"
-                whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                💾 GUARDAR GASTO
+                className="w-full h-14 bg-rose-500 text-white rounded-xl font-bold text-lg">
+                Guardar gasto
             </motion.button>
         </form>
     )
 }
 
 // ─── VISTA PRINCIPAL ──────────────────────────────────────────────────────────
-export default function OperacionesView() {
-    const [activeTab, setActiveTab] = useState('flete')
+export default function OperacionesView({ destino = {} }) {
+    const [activeTab, setActiveTab] = useState(destino.tab || 'flete')
 
     return (
         <div className="pb-6">
@@ -423,8 +421,8 @@ export default function OperacionesView() {
                             onClick={() => setActiveTab(tab.id)}
                             className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm transition-all ${isActive
                                 ? tab.color === 'amber'
-                                    ? 'bg-amber-500 text-white shadow-lg'
-                                    : 'bg-rose-500 text-white shadow-lg'
+                                    ? 'bg-amber-500 text-white'
+                                    : 'bg-rose-500 text-white'
                                 : 'text-zinc-500 hover:text-zinc-300'
                                 }`}
                         >
@@ -444,7 +442,7 @@ export default function OperacionesView() {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
                 >
-                    {activeTab === 'flete' ? <IngresosPanel /> : <GastoForm />}
+                    {activeTab === 'flete' ? <IngresosPanel inicial={destino.seccion} /> : <GastoForm />}
                 </motion.div>
             </AnimatePresence>
         </div>

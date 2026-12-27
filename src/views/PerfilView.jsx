@@ -4,14 +4,8 @@ import { useApp } from '../context/AppContext'
 import { LogOut, Shield, Clock, ChevronRight, Users } from 'lucide-react'
 import toast from 'react-hot-toast'
 
-const containerV = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.07 } }
-}
-const itemV = {
-    hidden: { opacity: 0, y: 16 },
-    visible: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 130, damping: 18 } }
-}
+const containerV = {}
+const itemV = {}
 
 export default function PerfilView({ onLogout, onNavigate }) {
     const { currentUser, isAdmin, auditLog } = useApp()
@@ -22,7 +16,7 @@ export default function PerfilView({ onLogout, onNavigate }) {
         setTimeout(onLogout, 600)
     }
 
-    const roleIcon = isAdmin ? '👑' : '🚚'
+    const roleIcon = currentUser?.nombre?.charAt(0)
     const roleLabel = isAdmin ? 'Administrador' : 'Operador'
     const roleColor = isAdmin ? 'text-amber-400' : 'text-zinc-400'
 
@@ -41,7 +35,7 @@ export default function PerfilView({ onLogout, onNavigate }) {
                         {roleIcon}
                     </div>
                     <div>
-                        <h2 className="text-xl font-black text-zinc-100">{currentUser?.nombre}</h2>
+                        <h2 className="text-xl font-bold text-zinc-100">{currentUser?.nombre}</h2>
                         <p className={`text-sm font-bold ${roleColor}`}>{roleLabel}</p>
                         <p className="text-xs text-zinc-600 mt-0.5">{currentUser?.email}</p>
                     </div>
@@ -123,11 +117,10 @@ export default function PerfilView({ onLogout, onNavigate }) {
             <motion.div variants={itemV}>
                 <motion.button
                     onClick={handleLogout}
-                    className="w-full h-14 flex items-center justify-center gap-3 bg-rose-500/10 border-2 border-rose-500/30 rounded-2xl text-rose-400 font-black text-base hover:bg-rose-500/20 hover:border-rose-500/50 transition-all"
-                    whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
+                    className="w-full h-14 flex items-center justify-center gap-3 bg-rose-500/10 border-2 border-rose-500/30 rounded-2xl text-rose-400 font-bold text-base hover:bg-rose-500/20 hover:border-rose-500/50 transition-all"
                 >
                     <LogOut className="w-5 h-5" />
-                    CERRAR SESIÓN
+                    Cerrar sesión
                 </motion.button>
             </motion.div>
         </motion.div>

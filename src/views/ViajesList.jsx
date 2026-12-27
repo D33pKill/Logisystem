@@ -42,21 +42,21 @@ function ViajeCard({ viaje, tipoNombre }) {
 
     const cambiarPago = () => {
         marcarPago(viaje.id, !pagado)
-        toast.success(pagado ? 'Viaje devuelto a por cobrar' : '✅ Viaje marcado como pagado')
+        toast.success(pagado ? 'Viaje devuelto a por cobrar' : 'Viaje marcado como pagado')
     }
 
     return (
         <div className="glass-dark rounded-2xl border border-dark-border p-4">
             <button type="button" onClick={alternar} className="w-full flex items-center justify-between gap-3 text-left">
                 <div className="min-w-0">
-                    <p className="text-sm font-bold text-zinc-200 truncate">Folio {viaje.folio || 'S/N'} · {viaje.patente}</p>
+                    <p className="flex items-center gap-2 font-bold text-zinc-200"><span className="patente">{viaje.patente}</span><span className="truncate">Viaje {viaje.folio || 'sin folio'}</span></p>
                     <p className="text-xs text-zinc-500 truncate">{viaje.fecha}{tipoNombre ? ` · ${tipoNombre}` : ''}{viaje.nombreEmpleado ? ` · ${viaje.nombreEmpleado}` : ''}</p>
                     <p className="text-xs text-zinc-600 truncate">
-                        Proforma: {viaje.proforma || '—'} · Factura: {viaje.factura || '—'}{viaje.numFotos ? ` · 📷 ${viaje.numFotos}` : ''}
+                        Proforma: {viaje.proforma || '—'} · Factura: {viaje.factura || '—'}{viaje.numFotos ? ` · ${viaje.numFotos}` : ''}
                     </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                    {isAdmin && <span className={`text-sm font-black ${pagado ? 'text-emerald-400' : 'text-amber-400'}`}>{fmt(totalViaje(viaje))}</span>}
+                    {isAdmin && <span className={`text-sm font-bold ${pagado ? 'text-emerald-400' : 'text-amber-400'}`}>{fmt(totalViaje(viaje))}</span>}
                     {abierto ? <ChevronUp className="w-4 h-4 text-zinc-500" /> : <ChevronDown className="w-4 h-4 text-zinc-500" />}
                 </div>
             </button>
@@ -66,7 +66,7 @@ function ViajeCard({ viaje, tipoNombre }) {
                     {isAdmin && viaje.iva > 0 && (
                         <p className="text-xs text-zinc-500">Neto {fmt(viaje.montoCliente)} + IVA {fmt(viaje.iva)} = {fmt(viaje.montoTotal)}</p>
                     )}
-                    {viaje.descripcion && <p className="text-xs text-zinc-400">📝 {viaje.descripcion}</p>}
+                    {viaje.descripcion && <p className="text-xs text-zinc-400">{viaje.descripcion}</p>}
                     <div className="grid grid-cols-2 gap-2">
                         <label className="text-xs font-bold text-zinc-400">Proforma
                             <input value={proforma} onChange={e => setProforma(e.target.value)} placeholder="Opcional" className={`${inputCls} mt-1`} />
@@ -80,8 +80,8 @@ function ViajeCard({ viaje, tipoNombre }) {
                     </button>
                     {fotos !== null && <FotosViaje fotos={fotos} onChange={cambiarFotos} />}
                     <button type="button" onClick={cambiarPago}
-                        className={`w-full h-12 rounded-xl font-black text-sm ${pagado ? 'border border-amber-500/40 text-amber-400' : 'bg-emerald-600 text-white'}`}>
-                        {pagado ? 'Devolver a por cobrar' : '✅ Marcar como pagado'}
+                        className={`w-full h-12 rounded-xl font-bold text-sm ${pagado ? 'border border-amber-500/40 text-amber-400' : 'bg-emerald-600 text-white'}`}>
+                        {pagado ? 'Devolver a por cobrar' : 'Marcar como pagado'}
                     </button>
                 </div>
             )}
@@ -105,7 +105,7 @@ export default function ViajesList({ pagados }) {
             {isAdmin && (
                 <div className="flex justify-between px-1 pb-1 text-sm">
                     <span className="text-zinc-500">{lista.length} viaje{lista.length !== 1 ? 's' : ''}</span>
-                    <span className="font-black text-zinc-200">{pagados ? 'Cobrado' : 'Por cobrar'}: {fmt(total)}</span>
+                    <span className="font-bold text-zinc-200">{pagados ? 'Cobrado' : 'Por cobrar'}: {fmt(total)}</span>
                 </div>
             )}
             {lista.map(v => (

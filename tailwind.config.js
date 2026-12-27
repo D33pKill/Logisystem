@@ -18,9 +18,17 @@ export default {
         },
         extend: {
             fontFamily: {
-                sans: ['Inter', 'system-ui', 'sans-serif'],
+                sans: ['Barlow', 'system-ui', 'sans-serif'],
+                titulo: ['"Barlow Condensed"', 'Barlow', 'sans-serif'],
             },
+            borderRadius: { lg: '6px', xl: '8px', '2xl': '10px', '3xl': '12px' },
             colors: {
+                // Tonos cálidos sacados del logo. Reemplazan rojo, verde y celeste.
+                // cobre: gastos y borrar · oliva: pagado · arena: choferes
+                rose: { 300: '#f0b08a', 400: '#e5895a', 500: '#c96a38', 600: '#a95429', 700: '#8a421f' },
+                red: { 300: '#f0b08a', 400: '#e5895a', 500: '#c96a38', 600: '#a95429', 700: '#8a421f' },
+                emerald: { 300: '#cfd99c', 400: '#b9c873', 500: '#94a84c', 600: '#6d8034', 700: '#546327' },
+                sky: { 300: '#f3e2c0', 400: '#e8cf9e', 500: '#dbba7a', 600: '#c09c58', 700: '#9c7c40' },
                 dark: {
                     bg: '#09090b', // zinc-950
                     surface: '#18181b', // zinc-900

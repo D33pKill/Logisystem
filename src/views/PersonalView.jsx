@@ -33,7 +33,7 @@ const ESTADO_CONFIG = {
 }
 
 const inputCls = "w-full h-11 px-3 bg-zinc-800/60 border border-zinc-700 rounded-xl text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-amber-500 transition-all text-sm"
-const labelCls = "block text-[11px] font-bold text-zinc-500 uppercase tracking-wider mb-1"
+const labelCls = "block text-[11px] font-bold text-zinc-500 mb-1"
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Avatar con Iniciales
@@ -46,7 +46,7 @@ function Avatar({ nombre, size = 'md' }) {
         xl: 'w-20 h-20 text-2xl',
     }
     return (
-        <div className={`${sizeMap[size]} rounded-2xl bg-gradient-to-br from-amber-500/30 to-amber-600/20 border border-amber-500/30 flex items-center justify-center font-black text-amber-400 flex-shrink-0`}>
+        <div className={`${sizeMap[size]} rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center font-bold text-amber-400 flex-shrink-0`}>
             {initials || <User className="w-1/2 h-1/2" />}
         </div>
     )
@@ -82,12 +82,12 @@ function ModalTrabajador({ trabajador, onSave, onClose }) {
             <motion.div
                 initial={{ opacity: 0, y: 60 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 60 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                className="relative z-10 w-full sm:max-w-md bg-zinc-900 border border-zinc-700 rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl"
+                className="relative z-10 w-full sm:max-w-md bg-zinc-900 border border-zinc-700 rounded-t-3xl sm:rounded-3xl p-6"
             >
                 <div className="w-12 h-1 bg-zinc-700 rounded-full mx-auto mb-5 sm:hidden" />
                 <div className="flex items-center justify-between mb-5">
-                    <h2 className="text-lg font-black text-zinc-100">
-                        {isEditing ? '📝 Editar Trabajador' : '➕ Nuevo Trabajador'}
+                    <h2 className="text-lg font-bold text-zinc-100">
+                        {isEditing ? 'Editar Trabajador' : 'Nuevo Trabajador'}
                     </h2>
                     <button onClick={onClose} className="p-2 rounded-xl text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800 transition-all">
                         <X className="w-5 h-5" />
@@ -95,26 +95,26 @@ function ModalTrabajador({ trabajador, onSave, onClose }) {
                 </div>
                 <form onSubmit={handleSubmit} className="space-y-3">
                     <div>
-                        <label className={labelCls}>👤 Nombre completo *</label>
+                        <label className={labelCls}>Nombre completo *</label>
                         <input value={form.nombre} onChange={e => set('nombre', e.target.value)} placeholder="Ej: Pedro González" className={inputCls} required />
                     </div>
                     <div>
-                        <label className={labelCls}>🪪 RUT *</label>
+                        <label className={labelCls}>RUT *</label>
                         <input value={form.rut} onChange={e => set('rut', e.target.value)} placeholder="Ej: 12.345.678-9" className={inputCls} required />
                     </div>
                     <div>
-                        <label className={labelCls}>📱 Teléfono</label>
+                        <label className={labelCls}>Teléfono</label>
                         <input value={form.telefono} onChange={e => set('telefono', e.target.value)} placeholder="+56 9 1234 5678" className={inputCls} />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div>
-                            <label className={labelCls}>💼 Cargo</label>
+                            <label className={labelCls}>Cargo</label>
                             <select value={form.cargo} onChange={e => set('cargo', e.target.value)} className={inputCls + " appearance-none"}>
                                 <option>Chofer</option><option>Ayudante</option><option>Administrativo</option>
                             </select>
                         </div>
                         <div>
-                            <label className={labelCls}>🚦 Estado</label>
+                            <label className={labelCls}>Estado</label>
                             <select value={form.estado} onChange={e => set('estado', e.target.value)} className={inputCls + " appearance-none"}>
                                 <option value="disponible">Disponible</option>
                                 <option value="en_ruta">En Ruta</option>
@@ -124,8 +124,8 @@ function ModalTrabajador({ trabajador, onSave, onClose }) {
                     </div>
                     <div className="grid grid-cols-2 gap-3 pt-2">
                         <button type="button" onClick={onClose} className="h-12 bg-zinc-800 border border-zinc-700 text-zinc-300 rounded-xl font-bold text-sm">Cancelar</button>
-                        <motion.button type="submit" className="h-12 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-xl font-black text-sm" whileTap={{ scale: 0.97 }}>
-                            {isEditing ? '💾 Guardar' : '✅ Agregar'}
+                        <motion.button type="submit" className="h-12 bg-amber-500 text-white rounded-xl font-bold text-sm">
+                            {isEditing ? 'Guardar' : 'Agregar'}
                         </motion.button>
                     </div>
                 </form>
@@ -165,7 +165,7 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
 
     const handleSave = () => {
         onUpdate(empleado.id, form)
-        toast.success(`¡Datos de ${empleado.nombre} actualizados! 📝`)
+        toast.success(`¡Datos de ${empleado.nombre} actualizados! `)
         setEditing(false)
     }
 
@@ -188,7 +188,7 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
             mes: mesActual,
             maestros,
         })
-        toast.success(`Generando liquidación PDF de ${empleado.nombre} 📄`)
+        toast.success(`Generando liquidación PDF de ${empleado.nombre} `)
     }
 
     // Detectar si la licencia vence pronto (< 60 días)
@@ -212,11 +212,11 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: '100%' }}
                 transition={{ type: 'spring', stiffness: 280, damping: 32 }}
-                className="fixed right-0 top-0 bottom-0 z-50 w-full sm:w-[420px] bg-zinc-950 border-l border-zinc-800/60 flex flex-col shadow-2xl"
+                className="fixed right-0 top-0 bottom-0 z-50 w-full sm:w-[420px] bg-zinc-950 border-l border-zinc-800/60 flex flex-col"
             >
                 {/* ── HEADER ── */}
                 <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/60 flex-shrink-0">
-                    <h2 className="text-base font-black text-zinc-200">Ficha del Trabajador</h2>
+                    <h2 className="text-base font-bold text-zinc-200">Ficha del Trabajador</h2>
                     <button onClick={onClose} className="p-2 rounded-xl text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800 transition-all">
                         <X className="w-5 h-5" />
                     </button>
@@ -229,7 +229,7 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
                         <div className="flex items-center gap-4">
                             <Avatar nombre={empleado.nombre} size="xl" />
                             <div className="min-w-0">
-                                <h3 className="text-xl font-black text-zinc-100 leading-tight">{empleado.nombre}</h3>
+                                <h3 className="text-xl font-bold text-zinc-100 leading-tight">{empleado.nombre}</h3>
                                 <p className="text-sm text-zinc-500 mt-0.5">{empleado.rut}</p>
                                 <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                                     <span className="text-xs font-semibold text-zinc-400 flex items-center gap-1">
@@ -270,7 +270,7 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
                             <button key={t} onClick={() => setTab(t)}
                                 className={`flex-1 py-2 rounded-xl text-xs font-bold transition-all capitalize ${tab === t ? 'bg-amber-500 text-white' : 'text-zinc-500 hover:text-zinc-300'
                                     }`}>
-                                {t === 'info' ? '📋 Contacto & Notas' : '📄 Contrato'}
+                                {t === 'info' ? 'Contacto & Notas' : 'Contrato'}
                             </button>
                         ))}
                     </div>
@@ -280,7 +280,7 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
                             <>
                                 {/* Teléfono */}
                                 <div>
-                                    <label className={labelCls}>📱 Teléfono</label>
+                                    <label className={labelCls}>Teléfono</label>
                                     {editing ? (
                                         <input value={form.telefono} onChange={e => set('telefono', e.target.value)} placeholder="+56 9 1234 5678" className={inputCls} />
                                     ) : (
@@ -290,7 +290,7 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
 
                                 {/* Email */}
                                 <div>
-                                    <label className={labelCls}>✉️ Email</label>
+                                    <label className={labelCls}>Email</label>
                                     {editing ? (
                                         <input value={form.email} onChange={e => set('email', e.target.value)} placeholder="ejemplo@correo.cl" type="email" className={inputCls} />
                                     ) : (
@@ -300,7 +300,7 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
 
                                 {/* Notas */}
                                 <div>
-                                    <label className={labelCls}>📝 Notas / Observaciones</label>
+                                    <label className={labelCls}>Notas / Observaciones</label>
                                     {editing ? (
                                         <textarea value={form.notas} onChange={e => set('notas', e.target.value)}
                                             rows={4} placeholder="Ej: Chofer de confianza para rutas largas..."
@@ -316,7 +316,7 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
                             <>
                                 {/* Tipo de Contrato */}
                                 <div>
-                                    <label className={labelCls}>💼 Tipo de Contrato</label>
+                                    <label className={labelCls}>Tipo de Contrato</label>
                                     {editing ? (
                                         <select value={form.tipoContrato} onChange={e => set('tipoContrato', e.target.value)} className={inputCls + " appearance-none"}>
                                             <option value="planta">Planta (indefinido)</option>
@@ -334,7 +334,7 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
 
                                 {/* Fecha de Ingreso */}
                                 <div>
-                                    <label className={labelCls}>📅 Fecha de Ingreso</label>
+                                    <label className={labelCls}>Fecha de Ingreso</label>
                                     {editing ? (
                                         <input type="date" value={form.fechaIngreso} onChange={e => set('fechaIngreso', e.target.value)} className={inputCls} />
                                     ) : (
@@ -352,7 +352,7 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
 
                                 {/* Vencimiento Licencia */}
                                 <div>
-                                    <label className={labelCls}>🪪 Vencimiento Licencia de Conducir</label>
+                                    <label className={labelCls}>Vencimiento Licencia de Conducir</label>
                                     {editing ? (
                                         <input type="date" value={form.vencimientoLicencia} onChange={e => set('vencimientoLicencia', e.target.value)} className={inputCls} />
                                     ) : (
@@ -370,7 +370,7 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
                                                 </p>
                                                 {licenciaAlerta && (
                                                     <p className="text-xs text-rose-400 mt-0.5 font-bold">
-                                                        ⚠️ Vence en {licenciaVence} días
+                                                        Vence en {licenciaVence} días
                                                     </p>
                                                 )}
                                             </div>
@@ -388,7 +388,6 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
                     <motion.button
                         onClick={handleGenerarPDF}
                         className="w-full h-11 flex items-center justify-center gap-2 bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 rounded-xl font-bold text-sm hover:bg-emerald-500/25 transition-all"
-                        whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.97 }}
                     >
                         <Download className="w-4 h-4" /> GENERAR LIQUIDACIÓN PDF
                     </motion.button>
@@ -402,15 +401,13 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
                                     Cancelar
                                 </button>
                                 <motion.button onClick={handleSave}
-                                    className="h-11 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-xl font-black text-sm shadow-lg shadow-amber-500/30"
-                                    whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                                    💾 Guardar Cambios
+                                    className="h-11 bg-amber-500 text-white rounded-xl font-bold text-sm">
+                                    Guardar Cambios
                                 </motion.button>
                             </div>
                         ) : (
                             <motion.button onClick={() => setEditing(true)}
-                                className="w-full h-11 flex items-center justify-center gap-2 bg-zinc-800 border border-zinc-700 text-zinc-200 rounded-xl font-bold text-sm hover:bg-zinc-700 transition-all"
-                                whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.98 }}>
+                                className="w-full h-11 flex items-center justify-center gap-2 bg-zinc-800 border border-zinc-700 text-zinc-200 rounded-xl font-bold text-sm hover:bg-zinc-700 transition-all">
                                 <Pencil className="w-4 h-4 text-amber-400" /> Editar Información
                             </motion.button>
                         )
@@ -433,18 +430,16 @@ function CardTrabajador({ emp, onOpen, onEdit, onDelete, isAdmin }) {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            whileHover={{ scale: 1.01, borderColor: 'rgba(217,119,6,0.35)' }}
             onClick={() => onOpen(emp)}
-            className="glass-dark rounded-2xl border border-dark-border p-5 cursor-pointer transition-all relative group hover:shadow-lg hover:shadow-amber-500/5"
+            className="glass-dark rounded-2xl border border-dark-border p-5 cursor-pointer transition-all relative group"
         >
             {/* Indicador hover sutil */}
-            <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-amber-500/0 to-amber-500/0 group-hover:from-amber-500/3 group-hover:to-transparent transition-all pointer-events-none" />
 
             <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 flex-1 min-w-0">
                     <Avatar nombre={emp.nombre} size="md" />
                     <div className="flex-1 min-w-0">
-                        <h3 className="font-black text-zinc-100 text-base leading-tight truncate">{emp.nombre}</h3>
+                        <h3 className="font-bold text-zinc-100 text-base leading-tight truncate">{emp.nombre}</h3>
                         <p className="text-xs text-zinc-500 mt-0.5">{emp.rut}</p>
                         {emp.telefono && <p className="text-xs text-zinc-600 mt-0.5">{emp.telefono}</p>}
                     </div>
@@ -478,16 +473,14 @@ function CardTrabajador({ emp, onOpen, onEdit, onDelete, isAdmin }) {
                     <motion.button
                         onClick={() => onEdit(emp)}
                         className="flex-1 h-9 flex items-center justify-center gap-2 bg-zinc-800 border border-zinc-700 rounded-xl text-zinc-300 text-xs font-bold hover:bg-zinc-700 hover:text-zinc-100 transition-all"
-                        whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
                     >
-                        <Pencil className="w-3.5 h-3.5" /> EDITAR
+                        <Pencil className="w-3.5 h-3.5" /> Editar
                     </motion.button>
                     <motion.button
                         onClick={() => onDelete(emp)}
                         className="flex-1 h-9 flex items-center justify-center gap-2 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-400 text-xs font-bold hover:bg-rose-500/20 transition-all"
-                        whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}
                     >
-                        <Trash2 className="w-3.5 h-3.5" /> ELIMINAR
+                        <Trash2 className="w-3.5 h-3.5" /> Eliminar
                     </motion.button>
                 </div>
             )}
@@ -519,13 +512,13 @@ function PanelLiquidaciones() {
             mes: mesActual,
             maestros,
         })
-        toast.success(`Generando PDF de ${emp.nombre} 📄`)
+        toast.success(`Generando PDF de ${emp.nombre} `)
     }
 
     const handleAddAbono = (empId, nombre) => {
         if (!abonoForm.monto) return
         addAbono({ empleadoId: empId, monto: Number(abonoForm.monto), fecha: abonoForm.fecha, descripcion: abonoForm.descripcion, mes: mesActual })
-        toast.success(`Abono de ${fmt(Number(abonoForm.monto))} registrado para ${nombre} ✅`)
+        toast.success(`Abono de ${fmt(Number(abonoForm.monto))} registrado para ${nombre} `)
         setAbonoForm({ monto: '', fecha: new Date().toISOString().split('T')[0], descripcion: '' })
         setShowAbonoForm(null)
     }
@@ -534,7 +527,7 @@ function PanelLiquidaciones() {
 
     return (
         <div className="space-y-3">
-            <p className="text-xs font-bold text-zinc-600 uppercase tracking-wider px-1">
+            <p className="text-xs font-bold text-zinc-600 px-1">
                 Mes: <span className="text-zinc-500 capitalize">{mesLabel}</span>
             </p>
             {activos.length === 0 && <div className="text-center py-10 text-zinc-600 text-sm">Sin trabajadores.</div>}
@@ -557,7 +550,7 @@ function PanelLiquidaciones() {
                                 {isAdmin && (
                                     <div className="text-right">
                                         <p className="text-xs text-zinc-600">Líquido</p>
-                                        <p className={`font-black text-sm ${(totalFletesDe(emp.id) - totalAbonos(emp.id)) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                        <p className={`font-bold text-sm ${(totalFletesDe(emp.id) - totalAbonos(emp.id)) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                                             ${(totalFletesDe(emp.id) - totalAbonos(emp.id)).toLocaleString('es-CL')}
                                         </p>
                                     </div>
@@ -577,7 +570,7 @@ function PanelLiquidaciones() {
                                                     <p className="text-xs text-zinc-600">{a.fecha}{a.descripcion ? ` · ${a.descripcion}` : ''}</p>
                                                 </div>
                                                 {isAdmin && (
-                                                    <button onClick={() => { deleteAbono(a.id); toast.success('Abono eliminado 🗑️') }}
+                                                    <button onClick={() => { deleteAbono(a.id); toast.success('Abono eliminado ') }}
                                                         className="p-2 text-zinc-600 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-all">
                                                         <Trash2 className="w-3.5 h-3.5" />
                                                     </button>
@@ -638,10 +631,10 @@ export default function PersonalView() {
     const handleSave = (formData) => {
         if (modal?.mode === 'edit') {
             updateEmpleado(modal.emp.id, formData)
-            toast.success(`¡Datos de ${formData.nombre} actualizados! 📝`)
+            toast.success(`¡Datos de ${formData.nombre} actualizados! `)
         } else {
             addEmpleado(formData)
-            toast.success(`¡Trabajador ${formData.nombre} agregado correctamente! ✅`)
+            toast.success(`¡Trabajador ${formData.nombre} agregado correctamente! `)
         }
         setModal(null)
     }
@@ -650,7 +643,7 @@ export default function PersonalView() {
 
     const confirmHandleDelete = () => {
         deleteEmpleado(confirmDelete.id)
-        toast.success(`¡Trabajador movido a la papelera! 🗑️`)
+        toast.success(`¡Trabajador movido a la papelera! `)
         if (detalle?.id === confirmDelete.id) setDetalle(null)
         setConfirmDelete(null)
     }
@@ -672,9 +665,8 @@ export default function PersonalView() {
                 </div>
                 {isAdmin && (
                     <motion.button onClick={() => setModal({ mode: 'add' })}
-                        className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-xl font-bold text-sm shadow-lg shadow-amber-500/30"
-                        whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-                        <Plus className="w-4 h-4" /> + AGREGAR
+                        className="flex items-center gap-2 px-4 py-2.5 bg-amber-500 text-white rounded-xl font-bold text-sm">
+                        <Plus className="w-4 h-4" /> Agregar
                     </motion.button>
                 )}
             </div>
@@ -683,9 +675,9 @@ export default function PersonalView() {
             <div className="flex gap-2 mb-5 p-1 bg-zinc-900/60 rounded-2xl border border-zinc-800">
                 {TABS.map(tab => (
                     <button key={tab} onClick={() => setActiveTab(tab)}
-                        className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${activeTab === tab ? 'bg-amber-500 text-white shadow-md' : 'text-zinc-500 hover:text-zinc-300'
+                        className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition-all ${activeTab === tab ? 'bg-amber-500 text-white' : 'text-zinc-500 hover:text-zinc-300'
                             }`}>
-                        {tab === 'Trabajadores' ? `👥 ${tab}` : `💵 ${tab}`}
+                        {tab === 'Trabajadores' ? `${tab}` : `${tab}`}
                     </button>
                 ))}
             </div>
@@ -761,16 +753,15 @@ export default function PersonalView() {
                             <div className="w-14 h-14 rounded-2xl bg-rose-500/15 flex items-center justify-center mx-auto mb-4">
                                 <AlertCircle className="w-7 h-7 text-rose-400" />
                             </div>
-                            <h3 className="text-lg font-black text-zinc-100 mb-2">¿Eliminar trabajador?</h3>
+                            <h3 className="text-lg font-bold text-zinc-100 mb-2">¿Eliminar trabajador?</h3>
                             <p className="text-sm text-zinc-400 mb-6">
                                 <span className="font-bold text-zinc-200">{confirmDelete.nombre}</span> será movido a la papelera.
                             </p>
                             <div className="grid grid-cols-2 gap-3">
                                 <button onClick={() => setConfirmDelete(null)} className="h-12 bg-zinc-800 border border-zinc-700 text-zinc-300 rounded-xl font-bold text-sm">Cancelar</button>
                                 <motion.button onClick={confirmHandleDelete}
-                                    className="h-12 bg-rose-500 text-white rounded-xl font-black text-sm shadow-lg shadow-rose-500/30"
-                                    whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.97 }}>
-                                    🗑️ Eliminar
+                                    className="h-12 bg-rose-500 text-white rounded-xl font-bold text-sm">
+                                    Eliminar
                                 </motion.button>
                             </div>
                         </motion.div>

@@ -21,7 +21,7 @@ const toastConfig = {
         padding: '14px 18px',
     },
     success: { iconTheme: { primary: '#d97706', secondary: '#fff' } },
-    error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
+    error: { iconTheme: { primary: '#c96a38', secondary: '#fff' } },
 }
 
 const pageVariants = {
@@ -32,7 +32,10 @@ const pageVariants = {
 
 function AppContent() {
     const { currentUser, logout } = useApp()
-    const [activeView, setActiveView] = useState('inicio')
+    const [activeView, setVista] = useState('inicio')
+    const [destino, setDestino] = useState({})
+    // destino: a qué pestaña de Operaciones entrar
+    const setActiveView = (vista, a = {}) => { setDestino(a); setVista(vista) }
 
     useEffect(() => { setActiveView('inicio') }, [currentUser?.id])
 
@@ -56,7 +59,7 @@ function AppContent() {
                 <DesktopSidebar activeView={activeView} setActiveView={setActiveView} />
 
                 {/* Zona de contenido — empuja a la derecha del sidebar en desktop */}
-                <div className="flex-1 flex flex-col min-h-screen md:ml-64">
+                <div className="flex-1 min-w-0 flex flex-col min-h-screen md:ml-64">
                     <main className="flex-1 px-4 pt-2 pb-24 md:pb-8 md:px-8 md:pt-6 max-w-4xl mx-auto w-full">
                         <AnimatePresence mode="wait">
                             {activeView === 'inicio' && (
@@ -66,7 +69,7 @@ function AppContent() {
                             )}
                             {activeView === 'operaciones' && (
                                 <motion.div key="operaciones" variants={pageVariants} initial="initial" animate="animate" exit="exit">
-                                    <OperacionesView onNavigate={setActiveView} />
+                                    <OperacionesView destino={destino} />
                                 </motion.div>
                             )}
                             {activeView === 'personal' && (

@@ -9,6 +9,8 @@
     body {
         @apply bg-[#09090b] text-[#e4e4e7] font-sans antialiased;
     }
+    h1, h2, h3 { @apply font-titulo; }
+    :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 }
 
 @layer utilities {
@@ -54,4 +56,15 @@
     .scrollbar-thin::-webkit-scrollbar-thumb:hover {
         @apply bg-[#52525b];
     }
+}
+
+@layer components {
+    /* Patente: el dato por el que se reconoce cada viaje */
+    .patente {
+        @apply inline-block shrink-0 bg-zinc-200 text-zinc-900 font-titulo font-bold border-2 border-zinc-500 rounded px-1.5 leading-5 text-sm tracking-wider;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
 }
