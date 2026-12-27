@@ -105,7 +105,7 @@ function ViajeCard({ viaje, tipoNombre, onEditado }) {
     )
 }
 
-const SIN_FILTRO = { texto: '', desde: '', hasta: '' }
+const SIN_FILTRO = { texto: '', desde: '', hasta: '', patentes: [] }
 
 export default function ViajesList({ pagados }) {
     const { fletes, maestros, isAdmin } = useApp()
@@ -120,14 +120,19 @@ export default function ViajesList({ pagados }) {
         .sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''))
     const texto = filtro.texto.trim()
     const conFechas = filtro.desde || filtro.hasta
-    const filtrando = texto || conFechas
+    const conPatentes = filtro.patentes.length > 0
+    const filtrando = texto || conFechas || conPatentes
+    const patentes = [...new Set(viajes.map(v => v.patente))].sort()
+    const alternarPatente = (p) => filtrar({
+        patentes: filtro.patentes.includes(p) ? filtro.patentes.filter(x => x !== p) : [...filtro.patentes, p]
+    })
     const encontrados = buscarViajes(viajes, filtro)
     const editado = recienEditado && !encontrados.some(v => v.id === recienEditado) && viajes.find(v => v.id === recienEditado)
     if (editado) encontrados.unshift(editado)
 
     const lista = encontrados.filter(f => estaPagado(f) === pagados)
     // al buscar un número o patente también se mira la otra pestaña
-    const otros = texto ? encontrados.filter(f => estaPagado(f) !== pagados) : []
+    const otros = texto || conPatentes ? encontrados.filter(f => estaPagado(f) !== pagados) : []
     const total = lista.reduce((s, f) => s + totalViaje(f), 0)
     const nombreOtros = pagados ? 'por cobrar' : 'ya pagados'
 
@@ -152,6 +157,26 @@ export default function ViajesList({ pagados }) {
                             </button>
                         )}
                     </div>
+                    {patentes.length > 1 && (
+                        <div role="group" aria-label="Filtrar por patente">
+                            <p className="text-xs font-bold text-zinc-400 mb-1">Patentes: toca una o varias</p>
+                            <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto">
+                                <button type="button" onClick={() => filtrar({ patentes: [] })} aria-pressed={!conPatentes}
+                                    className={`h-11 px-4 rounded-lg border-2 text-sm font-bold ${conPatentes ? 'border-zinc-700 text-zinc-300' : 'border-amber-500 text-amber-400'}`}>
+                                    Todas
+                                </button>
+                                {patentes.map(p => {
+                                    const elegida = filtro.patentes.includes(p)
+                                    return (
+                                        <button key={p} type="button" onClick={() => alternarPatente(p)} aria-pressed={elegida}
+                                            className={`h-11 px-3 rounded-lg border-2 font-titulo font-bold text-lg tracking-wider ${elegida ? 'bg-amber-500 border-amber-500 text-zinc-950' : 'bg-zinc-200 border-zinc-500 text-zinc-900'}`}>
+                                            {p}
+                                        </button>
+                                    )
+                                })}
+                            </div>
+                        </div>
+                    )}
                     <div className="grid grid-cols-2 gap-2">
                         {[['desde', 'Desde'], ['hasta', 'Hasta']].map(([campo, etiqueta]) => (
                             <label key={campo} className="min-w-0 text-xs font-bold text-zinc-400">{etiqueta}
@@ -160,7 +185,7 @@ export default function ViajesList({ pagados }) {
                             </label>
                         ))}
                     </div>
-                    {conFechas && (
+                    {(conFechas || conPatentes) && (
                         <button type="button" onClick={() => filtrar(SIN_FILTRO)} className="h-10 px-1 text-sm font-bold text-amber-400 underline">
                             Quitar filtros y ver todos
                         </button>
@@ -177,8 +202,8 @@ export default function ViajesList({ pagados }) {
                 <p className={`text-center text-sm text-zinc-500 ${otros.length ? 'py-3' : 'py-12'}`}>
                     {!filtrando ? (pagados ? 'Aún no hay viajes pagados.' : 'No hay viajes por cobrar.')
                         : otros.length ? `No está en los viajes ${pagados ? 'pagados' : 'por cobrar'}.`
-                            : texto ? `No encontré ningún viaje con "${texto}"${conFechas ? ' en esas fechas' : ''}.`
-                                : `No hay viajes ${pagados ? 'pagados' : 'por cobrar'} en esas fechas.`}
+                            : texto ? `No encontré ningún viaje con "${texto}"${conFechas || conPatentes ? ' y esos filtros' : ''}.`
+                                : `No hay viajes ${pagados ? 'pagados' : 'por cobrar'} con esos filtros.`}
                 </p>
             )}
             {tarjetas(lista)}

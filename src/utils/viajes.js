@@ -26,10 +26,11 @@ export const tarifaDe = (data, previo, buscarTarifa) => {
     return (igual ? previo.tarifaCamion : null) ?? buscarTarifa(data.camionId, data.tipoOperacionId)
 }
 
-// Búsqueda por ID de viaje (folio), proforma, factura o patente, dentro de un rango de fechas.
+// Búsqueda por ID de viaje (folio), proforma, factura o patente, dentro de un rango de fechas
+// y, si se eligieron, sólo de esas patentes.
 // Ignora espacios, guiones, puntos y mayúsculas. Lo que calza exacto va primero.
 const limpiar = (t) => String(t ?? '').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')
-export const buscarViajes = (viajes, { texto = '', desde = '', hasta = '' }) => {
+export const buscarViajes = (viajes, { texto = '', desde = '', hasta = '', patentes = [] }) => {
     const buscado = limpiar(texto)
     // si las fechas vienen al revés, se dan vuelta
     const [inicio, fin] = desde && hasta && desde > hasta ? [hasta, desde] : [desde, hasta]
@@ -37,6 +38,7 @@ export const buscarViajes = (viajes, { texto = '', desde = '', hasta = '' }) => 
     const exacto = (v) => claves(v).includes(buscado)
     const lista = viajes.filter(v =>
         (!inicio || v.fecha >= inicio) && (!fin || v.fecha <= fin) &&
+        (!patentes.length || patentes.includes(v.patente)) &&
         (!buscado || claves(v).some(c => c.includes(buscado))))
     return buscado ? lista.sort((a, b) => exacto(b) - exacto(a)) : lista
 }
