@@ -1,12 +1,12 @@
 import { useApp } from '../context/AppContext'
-import { totalViaje } from '../utils/viajes'
-import { Truck, Receipt, Users } from 'lucide-react'
+import { estaPagado, totalViaje } from '../utils/viajes'
+import { ChevronRight, Truck, Receipt, Users } from 'lucide-react'
 
 const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`
 
 
 export default function InicioView({ onNavigate }) {
-    const { currentUser, isAdmin, getKPIs, fletes, gastos, empleados, camiones } = useApp()
+    const { currentUser, isAdmin, getKPIs, fletes, gastos, camiones, maestros } = useApp()
     const kpis = getKPIs()
 
     const mesLabel = new Date().toLocaleDateString('es-CL', { month: 'long', year: 'numeric' })
@@ -26,6 +26,11 @@ export default function InicioView({ onNavigate }) {
     const porCobrar = pendientes.reduce((suma, f) => suma + totalViaje(f), 0)
     const cuantos = `${pendientes.length} viaje${pendientes.length !== 1 ? 's' : ''}`
 
+    const tipoGasto = (g) => maestros.categoriasGasto.find(c => c.id === g.categoriaId)?.nombre || 'Gasto'
+    const gastosPendientes = gastos.filter(g => !g.is_deleted && !estaPagado(g))
+    const porPagar = gastosPendientes.reduce((suma, g) => suma + (g.monto || 0), 0)
+    const cuantosGastos = `${gastosPendientes.length} gasto${gastosPendientes.length !== 1 ? 's' : ''}`
+
     return (
         <div className="pb-6 pt-5 space-y-4">
             <header>
@@ -38,6 +43,18 @@ export default function InicioView({ onNavigate }) {
                 <p className="font-titulo font-bold text-5xl leading-none mt-1 tabular-nums">{isAdmin ? fmt(porCobrar) : cuantos}</p>
                 <p className="text-sm mt-2">{isAdmin ? `${cuantos} sin pagar.` : 'sin pagar.'} Toca para verlos.</p>
             </button>
+
+            {gastosPendientes.length > 0 && (
+                <button onClick={() => onNavigate?.('operaciones', { tab: 'gasto', seccion: 'porPagar' })}
+                    className="w-full flex items-center gap-3 text-left border-2 border-rose-500 rounded-2xl px-4 py-3">
+                    <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">Por pagar</span>
+                        <span className="block text-sm text-zinc-500">{cuantosGastos}. Toca para verlos.</span>
+                    </span>
+                    {isAdmin && <span className="font-titulo font-bold text-2xl tabular-nums text-rose-400">{fmt(porPagar)}</span>}
+                    <ChevronRight className="w-5 h-5 shrink-0 text-zinc-500" />
+                </button>
+            )}
 
             {isAdmin && (
                 <dl className="glass-dark rounded-xl divide-y divide-zinc-800">
@@ -78,16 +95,16 @@ export default function InicioView({ onNavigate }) {
                     <ul className="glass-dark rounded-xl divide-y divide-zinc-800">
                         {actividad.map(item => {
                             const esViaje = item._tipo === 'flete'
-                            const debe = esViaje && item.pagado === false
+                            const debe = !estaPagado(item)
                             return (
                                 <li key={item.id} className="flex items-center gap-3 px-4 py-3">
-                                    <span className="patente">{item.patente}</span>
+                                    {item.patente && <span className="patente">{item.patente}</span>}
                                     <div className="min-w-0 flex-1">
-                                        <p className="font-semibold leading-tight truncate">{esViaje ? `Viaje ${item.folio || 'sin folio'}` : 'Gasto'}</p>
-                                        <p className="text-sm text-zinc-500">{item.fecha}{debe ? ', por cobrar' : ''}</p>
+                                        <p className="font-semibold leading-tight truncate">{esViaje ? `Viaje ${item.folio || 'sin folio'}` : tipoGasto(item)}</p>
+                                        <p className="text-sm text-zinc-500">{item.fecha}{debe ? (esViaje ? ', por cobrar' : ', por pagar') : ''}</p>
                                     </div>
                                     {isAdmin && (
-                                        <p className={`font-titulo font-bold text-lg tabular-nums ${!esViaje ? 'text-rose-400' : debe ? 'text-amber-400' : 'text-emerald-400'}`}>
+                                        <p className={`font-titulo font-bold text-lg tabular-nums ${debe ? 'text-amber-400' : esViaje ? 'text-emerald-400' : 'text-rose-400'}`}>
                                             {esViaje ? '+' : '-'}{fmt(esViaje ? totalViaje(item) : item.monto)}
                                         </p>
                                     )}

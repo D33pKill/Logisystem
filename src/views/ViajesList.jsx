@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, Eraser, Pencil, Search, X } from 'lucide-react'
+import { ChevronDown, ChevronUp, Eraser, Pencil } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useApp } from '../context/AppContext'
 import FleteForm from '../components/FleteForm'
 import FotosViaje from '../components/FotosViaje'
+import { Buscador, Chips, Fechas, inputCls } from '../components/Filtros'
 import { buscarViajes, estaPagado, mismaProforma, proformasDe, totalViaje } from '../utils/viajes'
 import { guardarFotos, leerFotos } from '../utils/fotos'
 
 const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`
-const inputCls = 'w-full h-11 px-3 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-amber-500 text-sm'
 
 function ViajeCard({ viaje, tipoNombre, onEditado }) {
     const { updateFlete, marcarPago, isAdmin } = useApp()
@@ -159,9 +159,6 @@ export default function ViajesList({ pagados }) {
     const conProforma = filtro.proforma.trim()
     const filtrando = texto || conFechas || conPatentes || conProforma
     const patentes = [...new Set(viajes.map(v => v.patente))].sort()
-    const alternarPatente = (p) => filtrar({
-        patentes: filtro.patentes.includes(p) ? filtro.patentes.filter(x => x !== p) : [...filtro.patentes, p]
-    })
     // las proformas se manejan sólo en los viajes por cobrar
     const porCobrar = pagados ? [] : viajes.filter(v => !estaPagado(v))
     const proformas = proformasDe(porCobrar)
@@ -187,37 +184,11 @@ export default function ViajesList({ pagados }) {
         <div className="space-y-2">
             {viajes.length > 0 && (
                 <div className="space-y-2 pb-2">
-                    <div className="relative">
-                        <Search className="absolute left-4 top-[18px] w-5 h-5 text-zinc-500 pointer-events-none" />
-                        <input type="text" enterKeyHint="search" autoComplete="off" value={filtro.texto} onChange={e => filtrar({ texto: e.target.value })}
-                            aria-label="Buscar por ID de viaje, proforma, factura o patente" placeholder="ID, proforma, factura o patente"
-                            className="w-full h-14 pl-12 pr-12 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-amber-500 text-base" />
-                        {filtro.texto && (
-                            <button type="button" onClick={() => filtrar({ texto: '' })} aria-label="Borrar búsqueda"
-                                className="absolute right-0 top-0 h-14 w-12 flex items-center justify-center text-zinc-400">
-                                <X className="w-5 h-5" />
-                            </button>
-                        )}
-                    </div>
+                    <Buscador valor={filtro.texto} onChange={texto => filtrar({ texto })}
+                        etiqueta="Buscar por ID de viaje, proforma, factura o patente" placeholder="ID, proforma, factura o patente" />
                     {patentes.length > 1 && (
-                        <div role="group" aria-label="Filtrar por patente">
-                            <p className="text-xs font-bold text-zinc-400 mb-1">Patentes: toca una o varias</p>
-                            <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto">
-                                <button type="button" onClick={() => filtrar({ patentes: [] })} aria-pressed={!conPatentes}
-                                    className={`h-11 px-4 rounded-lg border-2 text-sm font-bold ${conPatentes ? 'border-zinc-700 text-zinc-300' : 'border-amber-500 text-amber-400'}`}>
-                                    Todas
-                                </button>
-                                {patentes.map(p => {
-                                    const elegida = filtro.patentes.includes(p)
-                                    return (
-                                        <button key={p} type="button" onClick={() => alternarPatente(p)} aria-pressed={elegida}
-                                            className={`h-11 px-3 rounded-lg border-2 font-titulo font-bold text-lg tracking-wider ${elegida ? 'bg-amber-500 border-amber-500 text-zinc-950' : 'bg-zinc-200 border-zinc-500 text-zinc-900'}`}>
-                                            {p}
-                                        </button>
-                                    )
-                                })}
-                            </div>
-                        </div>
+                        <Chips titulo="Patentes: toca una o varias" etiqueta="Filtrar por patente" todos="Todas" estilo="patente"
+                            opciones={patentes.map(p => [p, p])} elegidos={filtro.patentes} onChange={patentes => filtrar({ patentes })} />
                     )}
                     {(proformas.length > 0 || borrada) && (
                         <div role="group" aria-label="Filtrar por proforma" className="space-y-2">
@@ -253,14 +224,7 @@ export default function ViajesList({ pagados }) {
                             )}
                         </div>
                     )}
-                    <div className="grid grid-cols-2 gap-2">
-                        {[['desde', 'Desde'], ['hasta', 'Hasta']].map(([campo, etiqueta]) => (
-                            <label key={campo} className="min-w-0 text-xs font-bold text-zinc-400">{etiqueta}
-                                <input type="date" value={filtro[campo]} onChange={e => filtrar({ [campo]: e.target.value })}
-                                    className={`${inputCls} mt-1 min-w-0`} />
-                            </label>
-                        ))}
-                    </div>
+                    <Fechas desde={filtro.desde} hasta={filtro.hasta} onChange={filtrar} />
                     {(conFechas || conPatentes || conProforma) && (
                         <button type="button" onClick={quitarFiltros} className="h-10 px-1 text-sm font-bold text-amber-400 underline">
                             Quitar filtros y ver todos

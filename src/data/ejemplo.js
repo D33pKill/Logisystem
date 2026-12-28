@@ -52,13 +52,21 @@ const fletes = [
     }
 })
 
-// [hace cuántos días, camión, categoría, banco, monto, descripción]
+// [hace cuántos días, camión, categoría, trabajador, orden, banco, monto, descripción, pagado]
 const gastos = [
-    [3, 1, 1, 1, 85000, 'Petróleo'],
-    [9, 3, 3, 2, 140000, 'Cambio de aceite'],
-    [18, 2, 2, 4, 22000, 'Peajes ruta 5'],
-].map(([dias, camionId, categoriaId, bancoId, monto, descripcion], i) => ({
-    id: 2003 - i, fecha: hace(dias), camionId, patente: patente(camionId), categoriaId, bancoId, monto, descripcion, ...creado,
+    [0, null, 101, 4, '', null, 35000, 'Día completo', false],
+    [1, null, 101, 5, '', null, 35000, 'Día completo', false],
+    [2, null, 101, 4, '', null, 35000, 'Día completo', false],
+    [3, 1, 1, null, '', 1, 85000, 'Petróleo', true],
+    [4, 3, 102, 3, '88231', null, 68000, 'Caja de cerámica rota en la descarga', false],
+    [5, null, 101, 5, '', 4, 35000, 'Día completo', true],
+    [6, 2, 104, 2, '88190', null, 45000, 'Devolución entregada dos días tarde', false],
+    [9, 3, 3, null, '', 2, 140000, 'Cambio de aceite', true],
+    [15, 4, 103, 2, '87950', 1, 90000, 'Mueble perdido', true],
+    [18, 2, 2, null, '', 4, 22000, 'Peajes ruta 5', true],
+].map(([dias, camionId, categoriaId, empleadoId, orden, bancoId, monto, descripcion, pagado], i, lista) => ({
+    id: 2000 + lista.length - i, fecha: hace(dias), camionId, patente: camionId ? patente(camionId) : '', categoriaId,
+    empleadoId, nombreEmpleado: nombre(empleadoId), orden, bancoId, monto, descripcion, pagado, fechaPago: pagado ? creado.creadoEn : null, ...creado,
 }))
 
 const abonos = [[1, 60000], [2, 40000], [4, 30000]].map(([empleadoId, monto], i) => {

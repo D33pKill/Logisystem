@@ -4,13 +4,12 @@ import { CheckCircle, Truck, Calculator, Info } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useApp } from '../context/AppContext'
 import FotosViaje from './FotosViaje'
+import OpcionesTrabajador, { CARGOS_CHOFER, CARGOS_PIONETA } from './OpcionesTrabajador'
 import { montosDe, tarifaDe } from '../utils/viajes'
 import { guardarFotos } from '../utils/fotos'
 import { fechaHoy } from '../utils/fecha'
 
 const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`
-
-const CARGOS_PIONETA = ['Pioneta', 'Ayudante']
 
 const formVacio = () => ({
     fecha: fechaHoy(),
@@ -29,17 +28,6 @@ const formVacio = () => ({
 const formDe = (viaje) => Object.fromEntries(
     Object.entries(formVacio()).map(([k, vacio]) => [k, viaje[k] ?? (k === 'fecha' ? '' : vacio)])
 )
-
-// Trabajadores para elegir: primero los del cargo que corresponde, después el resto
-function OpcionesTrabajador({ lista, cargos, titulo }) {
-    const delCargo = lista.filter(e => cargos.includes(e.cargo))
-    const resto = lista.filter(e => !cargos.includes(e.cargo))
-    return [[titulo, delCargo], ['Otros trabajadores', resto]].map(([nombre, grupo]) => grupo.length > 0 && (
-        <optgroup key={nombre} label={nombre}>
-            {grupo.map(e => <option key={e.id} value={e.id}>{e.nombre} · {e.rut}</option>)}
-        </optgroup>
-    ))
-}
 
 // Sin viaje: anota uno nuevo. Con viaje: lo modifica y avisa con onListo / onCancelar.
 export default function FleteForm({ viaje, onListo, onCancelar }) {
@@ -165,7 +153,7 @@ export default function FleteForm({ viaje, onListo, onCancelar }) {
                 <select value={form.empleadoId} onChange={e => { set('empleadoId', e.target.value); if (e.target.value === String(form.pionetaId)) set('pionetaId', '') }}
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-amber-500 transition-all text-base appearance-none">
                     <option value="">— Sin chofer asignado —</option>
-                    <OpcionesTrabajador lista={choferes} cargos={['Chofer']} titulo="Choferes" />
+                    <OpcionesTrabajador lista={choferes} grupos={[['Choferes', CARGOS_CHOFER]]} />
                 </select>
             </div>
 
@@ -175,7 +163,7 @@ export default function FleteForm({ viaje, onListo, onCancelar }) {
                 <select id="pioneta" value={form.pionetaId} onChange={e => set('pionetaId', e.target.value)}
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-amber-500 transition-all text-base appearance-none">
                     <option value="">— Sin pioneta asignado —</option>
-                    <OpcionesTrabajador lista={pionetas.filter(e => String(e.id) !== String(form.empleadoId))} cargos={CARGOS_PIONETA} titulo="Pionetas" />
+                    <OpcionesTrabajador lista={pionetas.filter(e => String(e.id) !== String(form.empleadoId))} grupos={[['Pionetas', CARGOS_PIONETA]]} />
                 </select>
                 {!pionetas.some(e => CARGOS_PIONETA.includes(e.cargo)) && (
                     <p className="mt-2 text-xs text-zinc-500">Para agregar uno nuevo: entra a Personal, toca Agregar y elige el cargo Pioneta.</p>

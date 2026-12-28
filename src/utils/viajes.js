@@ -44,22 +44,27 @@ export const proformasDe = (viajes) => {
     return [...grupos.values()]
 }
 
-// Búsqueda por ID de viaje (folio), proforma, factura o patente, dentro de un rango de fechas
-// y, si se eligieron, sólo de esas patentes o de esa proforma. Una proforma que existe tal cual
-// trae sólo sus viajes (la 12 no trae la 123); si no existe, sirve como parte del número.
-// Ignora espacios, guiones, puntos y mayúsculas. Lo que calza exacto va primero.
-const limpiar = (t) => String(t ?? '').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')
-export const buscarViajes = (viajes, { texto = '', desde = '', hasta = '', patentes = [], proforma = '' }) => {
+// Filtro común de viajes y gastos: texto, rango de fechas y patentes. claves dice en qué datos
+// se busca el texto. Ignora espacios, guiones, puntos, tildes y mayúsculas. Lo que calza exacto va primero.
+export const limpiar = (t) => String(t ?? '').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')
+export const filtrarLista = (lista, { texto = '', desde = '', hasta = '', patentes = [] }, claves) => {
     const buscado = limpiar(texto)
-    const hayProforma = viajes.some(v => mismaProforma(v.proforma, proforma))
     // si las fechas vienen al revés, se dan vuelta
     const [inicio, fin] = desde && hasta && desde > hasta ? [hasta, desde] : [desde, hasta]
-    const claves = (v) => [v.folio, v.proforma, v.factura, v.patente].map(limpiar)
-    const exacto = (v) => claves(v).includes(buscado)
-    const lista = viajes.filter(v =>
-        (!inicio || v.fecha >= inicio) && (!fin || v.fecha <= fin) &&
-        (!patentes.length || patentes.includes(v.patente)) &&
-        (hayProforma ? mismaProforma(v.proforma, proforma) : limpiar(v.proforma).includes(limpiar(proforma))) &&
-        (!buscado || claves(v).some(c => c.includes(buscado))))
-    return buscado ? lista.sort((a, b) => exacto(b) - exacto(a)) : lista
+    const textos = (x) => claves(x).map(limpiar)
+    const exacto = (x) => textos(x).includes(buscado)
+    const encontrados = lista.filter(x =>
+        (!inicio || x.fecha >= inicio) && (!fin || x.fecha <= fin) &&
+        (!patentes.length || patentes.includes(x.patente)) &&
+        (!buscado || textos(x).some(c => c.includes(buscado))))
+    return buscado ? encontrados.sort((a, b) => exacto(b) - exacto(a)) : encontrados
+}
+
+// Búsqueda por ID de viaje (folio), proforma, factura o patente y, si se eligió, sólo de una proforma.
+// Una proforma que existe tal cual trae sólo sus viajes (la 12 no trae la 123); si no existe, sirve
+// como parte del número.
+export const buscarViajes = (viajes, { proforma = '', ...filtro }) => {
+    const hayProforma = viajes.some(v => mismaProforma(v.proforma, proforma))
+    const suyos = viajes.filter(v => hayProforma ? mismaProforma(v.proforma, proforma) : limpiar(v.proforma).includes(limpiar(proforma)))
+    return filtrarLista(suyos, filtro, v => [v.folio, v.proforma, v.factura, v.patente])
 }

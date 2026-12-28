@@ -12,6 +12,7 @@ import {
 } from '../data/mockData'
 import { EJEMPLO, datosEjemplo } from '../data/ejemplo'
 import { montosDe, tarifaDe, estaPagado, mismaProforma, totalViaje } from '../utils/viajes'
+import { conTiposNuevos } from '../utils/gastos'
 import { borrarTodasLasFotos } from '../utils/fotos'
 
 const AppContext = createContext()
@@ -50,6 +51,15 @@ const save = (key, value) => {
     }
 }
 
+// Qué cambió, con el valor de antes y el de ahora. campos: { clave: nombre a mostrar }
+const detalleCambios = (previo, cambios, campos) => {
+    const ver = v => v === null || v === undefined || v === '' ? 'vacío' : v
+    return Object.entries(campos)
+        .filter(([k]) => ver(previo[k]) !== ver(cambios[k]))
+        .map(([k, nombre]) => `${nombre}: ${ver(previo[k])} a ${ver(cambios[k])}`)
+        .join(', ')
+}
+
 export const useApp = () => {
     const ctx = useContext(AppContext)
     if (!ctx) throw new Error('useApp debe usarse dentro de AppProvider')
@@ -63,9 +73,10 @@ export const AppProvider = ({ children }) => {
     )
 
     // ─── Tablas Maestras ───────────────────────────────────────────────────────
-    const [maestros, setMaestrosState] = useState(() =>
-        load(STORAGE_KEYS.MAESTROS, maestrosIniciales)
-    )
+    const [maestros, setMaestrosState] = useState(() => {
+        const guardados = load(STORAGE_KEYS.MAESTROS, maestrosIniciales)
+        return { ...guardados, categoriasGasto: conTiposNuevos(guardados.categoriasGasto || []) }
+    })
 
     // ─── Flota ────────────────────────────────────────────────────────────────
     const [camiones, setCamionesState] = useState(() =>
@@ -288,14 +299,9 @@ export const AppProvider = ({ children }) => {
         if (!previo) return
         const cambios = datosFlete(data, previo)
         setFletesState(prev => prev.map(x => x.id === id ? { ...x, ...cambios } : x))
-        // El registro dice qué cambió, con el valor de antes y el de ahora
-        const campos = { fecha: 'fecha', patente: 'patente', nombreEmpleado: 'chofer', nombrePioneta: 'pioneta', folio: 'ID', proforma: 'proforma', factura: 'factura', montoTotal: 'total', descripcion: 'notas' }
-        const ver = v => v === null || v === undefined || v === '' ? 'vacío' : v
-        const detalle = Object.entries(campos)
-            .map(([k, nombre]) => [nombre, ver(k === 'montoTotal' ? totalViaje(previo) : previo[k]), ver(cambios[k])])
-            .filter(([, antes, ahora]) => antes !== ahora)
-            .map(([nombre, antes, ahora]) => `${nombre}: ${antes} a ${ahora}`)
-        logAction('Modificó viaje', `Folio ${previo.folio || id}${detalle.length ? ' - ' + detalle.join(', ') : ''}`)
+        const detalle = detalleCambios({ ...previo, montoTotal: totalViaje(previo) }, cambios,
+            { fecha: 'fecha', patente: 'patente', nombreEmpleado: 'chofer', nombrePioneta: 'pioneta', folio: 'ID', proforma: 'proforma', factura: 'factura', montoTotal: 'total', descripcion: 'notas' })
+        logAction('Modificó viaje', `Folio ${previo.folio || id}${detalle ? ' - ' + detalle : ''}`)
     }
 
     // Deja en blanco la proforma en todos los viajes por cobrar que la tienen; los pagados no se tocan.
@@ -330,24 +336,54 @@ export const AppProvider = ({ children }) => {
     }
 
     // ─── GASTOS ────────────────────────────────────────────────────────────────
+    const nombreCategoria = (id) => maestros.categoriasGasto.find(c => c.id === id)?.nombre || 'Gasto'
+
+    // Todo lo que sale del formulario. El pago sólo se cambia con marcarGastoPagado.
+    const datosGasto = (data) => ({
+        fecha: data.fecha,
+        camionId: data.camionId || null,
+        patente: camiones.find(c => c.id === data.camionId)?.patente || '',
+        categoriaId: data.categoriaId,
+        orden: data.orden || '',
+        empleadoId: data.empleadoId || null,
+        nombreEmpleado: empleados.find(e => e.id === data.empleadoId)?.nombre || null,
+        bancoId: data.bancoId,
+        monto: data.monto,
+        descripcion: data.descripcion?.trim() || '',
+    })
+
     const addGasto = (data) => {
-        const camion = camiones.find(c => c.id === data.camionId)
+        const ahora = new Date().toISOString()
         const nuevo = {
             id: Date.now(),
-            fecha: data.fecha,
-            camionId: data.camionId,
-            patente: camion?.patente || 'N/A',
-            categoriaId: data.categoriaId,
-            bancoId: data.bancoId,
-            monto: data.monto,
-            descripcion: data.descripcion || '',
+            ...datosGasto(data),
+            pagado: data.pagado,
+            fechaPago: data.pagado ? ahora : null,
             is_deleted: false,
             creadoPor: currentUser?.nombre || 'Sistema',
-            creadoEn: new Date().toISOString()
+            creadoEn: ahora
         }
         setGastosState(prev => [nuevo, ...prev])
-        logAction('Registró gasto', `${data.descripcion} - $${data.monto?.toLocaleString('es-CL')}`)
+        logAction('Registró gasto', [nombreCategoria(nuevo.categoriaId), nuevo.orden && `Orden ${nuevo.orden}`, nuevo.patente, nuevo.nombreEmpleado,
+            `$${nuevo.monto?.toLocaleString('es-CL')}`, nuevo.pagado ? 'pagado' : 'por pagar'].filter(Boolean).join(' - '))
         return nuevo
+    }
+
+    const editarGasto = (id, data) => {
+        const previo = gastos.find(x => x.id === id)
+        if (!previo) return
+        const cambios = datosGasto(data)
+        setGastosState(prev => prev.map(x => x.id === id ? { ...x, ...cambios } : x))
+        const tipo = nombreCategoria(previo.categoriaId)
+        const detalle = detalleCambios({ ...previo, tipo }, { ...cambios, tipo: nombreCategoria(cambios.categoriaId) },
+            { fecha: 'fecha', tipo: 'tipo', orden: 'orden', patente: 'patente', nombreEmpleado: 'trabajador', monto: 'monto', descripcion: 'descripción' })
+        logAction('Modificó gasto', `${tipo}${detalle ? ' - ' + detalle : ''}`)
+    }
+
+    const marcarGastoPagado = (id, pagado) => {
+        const g = gastos.find(x => x.id === id)
+        setGastosState(prev => prev.map(x => x.id === id ? { ...x, pagado, fechaPago: pagado ? new Date().toISOString() : null } : x))
+        logAction(pagado ? 'Marcó gasto pagado' : 'Devolvió gasto a por pagar', `${nombreCategoria(g?.categoriaId)} - $${g?.monto?.toLocaleString('es-CL')}`)
     }
 
     const deleteGasto = (id) => {
@@ -391,21 +427,20 @@ export const AppProvider = ({ children }) => {
     const getKPIs = () => {
         const mesActual = getMesActual()
         const fletesActivos = fletes.filter(f => !f.is_deleted)
-        const gastosActivos = gastos.filter(g => !g.is_deleted)
-
-        // Solo cuenta lo ya cobrado
+        // Solo cuenta lo ya cobrado y lo ya pagado
+        const gastosPagados = gastos.filter(g => !g.is_deleted && estaPagado(g))
         const cobrados = fletesActivos.filter(estaPagado)
 
         const ingresosMes = cobrados
             .filter(f => f.fecha?.startsWith(mesActual))
             .reduce((sum, f) => sum + totalViaje(f), 0)
 
-        const egresosMes = gastosActivos
+        const egresosMes = gastosPagados
             .filter(g => g.fecha?.startsWith(mesActual))
             .reduce((sum, g) => sum + (g.monto || 0), 0)
 
         const saldoCaja = cobrados.reduce((sum, f) => sum + totalViaje(f), 0)
-            - gastosActivos.reduce((sum, g) => sum + (g.monto || 0), 0)
+            - gastosPagados.reduce((sum, g) => sum + (g.monto || 0), 0)
 
         return { ingresosMes, egresosMes, saldoCaja }
     }
@@ -480,6 +515,8 @@ export const AppProvider = ({ children }) => {
         // Gastos
         gastos,
         addGasto,
+        editarGasto,
+        marcarGastoPagado,
         deleteGasto,
 
         // Abonos
