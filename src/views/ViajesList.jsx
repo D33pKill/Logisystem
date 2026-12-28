@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, Eraser, Pencil } from 'lucide-react'
+import { Eraser, Pencil } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useApp } from '../context/AppContext'
+import Detalle, { VerDetalle } from '../components/Detalle'
 import FleteForm from '../components/FleteForm'
 import FotosViaje from '../components/FotosViaje'
 import { Buscador, Chips, Fechas, inputCls } from '../components/Filtros'
-import { buscarViajes, estaPagado, mismaProforma, proformasDe, totalViaje } from '../utils/viajes'
+import { buscarViajes, estaPagado, mismaProforma, montosDe, proformasDe, totalViaje } from '../utils/viajes'
+import { verFecha } from '../utils/fecha'
 import { guardarFotos, leerFotos } from '../utils/fotos'
 import { gastosDelViaje } from '../utils/gastos'
 
@@ -27,9 +29,12 @@ function GastosDelViaje({ gastos, categorias, conMontos }) {
     )
 }
 
-function ViajeCard({ viaje, tipoNombre, onEditado }) {
-    const { updateFlete, marcarPago, isAdmin, gastos, maestros } = useApp()
-    const [abierto, setAbierto] = useState(false)
+// abrir: se llegó tocando este viaje en Inicio, así que parte abierto y a la vista
+function ViajeCard({ viaje, tipoNombre, abrir, onEditado }) {
+    const { updateFlete, marcarPago, isAdmin, gastos, maestros, camiones } = useApp()
+    const [abierto, setAbierto] = useState(!!abrir)
+    const tarjeta = useRef(null)
+    const { neto, iva, total } = montosDe(viaje, viaje) // los guardados, también en registros antiguos
     const [editando, setEditando] = useState(false)
     const [proforma, setProforma] = useState(viaje.proforma || '')
     const [factura, setFactura] = useState(viaje.factura || '')
@@ -39,14 +44,12 @@ function ViajeCard({ viaje, tipoNombre, onEditado }) {
     // La proforma puede borrarse desde arriba con la tarjeta abierta: que no quede el número viejo a la vista
     useEffect(() => { setProforma(viaje.proforma || ''); setEditando(false) }, [viaje.proforma])
 
-    const alternar = async () => {
-        setAbierto(!abierto)
-        setEditando(false)
-        if (!abierto && fotos === null) {
-            try { setFotos(await leerFotos(viaje.id)) }
-            catch { toast.error('No se pudieron cargar las fotos') }
-        }
-    }
+    useEffect(() => { if (abrir) tarjeta.current.scrollIntoView({ block: 'start' }) }, [abrir])
+    useEffect(() => {
+        if (abierto && fotos === null) leerFotos(viaje.id).then(setFotos).catch(() => toast.error('No se pudieron cargar las fotos'))
+    }, [abierto, fotos, viaje.id])
+
+    const alternar = () => { setAbierto(!abierto); setEditando(false) }
 
     const cambiarFotos = async (nuevas) => {
         try {
@@ -69,19 +72,19 @@ function ViajeCard({ viaje, tipoNombre, onEditado }) {
     }
 
     return (
-        <div className="glass-dark rounded-2xl border border-dark-border p-4">
-            <button type="button" onClick={alternar} className="w-full flex items-center justify-between gap-3 text-left">
+        <div ref={tarjeta} className="glass-dark rounded-2xl border border-dark-border p-4 scroll-mt-14">
+            <button type="button" onClick={alternar} aria-expanded={abierto} className="w-full flex items-center justify-between gap-3 text-left">
                 <div className="min-w-0">
                     <p className="flex items-center gap-2 font-bold text-zinc-200"><span className="patente">{viaje.patente}</span><span className="truncate">Viaje {viaje.folio || 'sin folio'}</span></p>
-                    <p className="text-xs text-zinc-500 truncate">{viaje.fecha}{tipoNombre ? ` · ${tipoNombre}` : ''}{viaje.nombreEmpleado ? ` · ${viaje.nombreEmpleado}` : ''}</p>
+                    <p className="text-xs text-zinc-500 break-words">{viaje.fecha}{tipoNombre ? ` · ${tipoNombre}` : ''}{viaje.nombreEmpleado ? ` · ${viaje.nombreEmpleado}` : ''}</p>
                     {viaje.nombrePioneta && <p className="text-xs text-zinc-500 truncate">Pioneta: {viaje.nombrePioneta}</p>}
                     <p className="text-xs text-zinc-600 truncate">
-                        Proforma: {viaje.proforma || '—'} · Factura: {viaje.factura || '—'}{viaje.numFotos ? ` · ${viaje.numFotos}` : ''}
+                        Proforma: {viaje.proforma || '—'} · Factura: {viaje.factura || '—'}{viaje.numFotos ? ` · ${viaje.numFotos} foto${viaje.numFotos !== 1 ? 's' : ''}` : ''}
                     </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                    {isAdmin && <span className={`text-sm font-bold ${pagado ? 'text-emerald-400' : 'text-amber-400'}`}>{fmt(totalViaje(viaje))}</span>}
-                    {abierto ? <ChevronUp className="w-4 h-4 text-zinc-500" /> : <ChevronDown className="w-4 h-4 text-zinc-500" />}
+                <div className="shrink-0 space-y-1 text-right">
+                    {isAdmin && <span className={`block text-sm font-bold ${pagado ? 'text-emerald-400' : 'text-amber-400'}`}>{fmt(totalViaje(viaje))}</span>}
+                    <VerDetalle abierto={abierto} />
                 </div>
             </button>
 
@@ -94,16 +97,27 @@ function ViajeCard({ viaje, tipoNombre, onEditado }) {
 
             {abierto && !editando && (
                 <div className="mt-4 space-y-3 border-t border-zinc-800 pt-4">
-                    {isAdmin && viaje.iva > 0 && (
-                        <p className="text-xs text-zinc-500">Neto {fmt(viaje.montoCliente)} + IVA {fmt(viaje.iva)} = {fmt(viaje.montoTotal)}</p>
-                    )}
+                    <Detalle filas={[
+                        ['Fecha', verFecha(viaje.fecha)],
+                        ['Tipo de viaje', tipoNombre],
+                        ['Camión', [viaje.patente, camiones.find(c => c.id === viaje.camionId)?.modelo].filter(Boolean).join(' · ')],
+                        ['Chofer', viaje.nombreEmpleado],
+                        ['Pioneta', viaje.nombrePioneta],
+                        ['ID de viaje', viaje.folio],
+                        ['Proforma', viaje.proforma],
+                        ['N° de factura', viaje.factura],
+                        ['Monto sin IVA', isAdmin && iva > 0 && fmt(neto)],
+                        ['IVA (19%)', isAdmin && iva > 0 && fmt(iva)],
+                        [iva > 0 ? 'Total' : 'Total (sin IVA)', isAdmin && fmt(total)],
+                        ['Pago', pagado ? 'Pagado' : 'Por cobrar'],
+                        ['Notas', viaje.descripcion],
+                    ]} />
                     {isAdmin && (
                         <button type="button" onClick={() => setEditando(true)}
                             className="w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-amber-500 text-zinc-950 font-bold">
                             <Pencil className="w-4 h-4" /> Modificar viaje
                         </button>
                     )}
-                    {viaje.descripcion && <p className="text-xs text-zinc-400">{viaje.descripcion}</p>}
                     <GastosDelViaje gastos={gastosDelViaje(gastos, viaje)} categorias={maestros.categoriasGasto} conMontos={isAdmin} />
                     <div className="grid grid-cols-2 gap-2">
                         <label className="text-xs font-bold text-zinc-400">Proforma
@@ -158,7 +172,7 @@ function BorrarProforma({ numero, cantidad, ocultos, onBorrar }) {
 
 const SIN_FILTRO = { texto: '', desde: '', hasta: '', patentes: [], proforma: '' }
 
-export default function ViajesList({ pagados }) {
+export default function ViajesList({ pagados, abrir }) {
     const { fletes, maestros, isAdmin, borrarProforma, devolverProforma } = useApp()
     const [filtro, setFiltro] = useState(SIN_FILTRO)
     const [verOtros, setVerOtros] = useState(false)
@@ -194,7 +208,7 @@ export default function ViajesList({ pagados }) {
     const nombreOtros = pagados ? 'por cobrar' : 'ya pagados'
 
     const tarjetas = (grupo) => grupo.map(v => (
-        <ViajeCard key={v.id} viaje={v} onEditado={setRecienEditado}
+        <ViajeCard key={v.id} viaje={v} abrir={v.id === abrir} onEditado={setRecienEditado}
             tipoNombre={maestros.tiposOperacion.find(t => t.id === v.tipoOperacionId)?.nombre} />
     ))
 

@@ -30,31 +30,35 @@ function Secciones({ opciones, actual, onChange, activa }) {
 const pendientes = (lista) => lista.filter(x => !x.is_deleted && !estaPagado(x)).length
 
 // ─── INGRESOS (VIAJES) ─────────────────────────────────────────────────────────
-function IngresosPanel({ inicial = 'anotar' }) {
+function IngresosPanel({ inicial = 'anotar', abrir }) {
     const { fletes } = useApp()
     const [seccion, setSeccion] = useState(inicial)
+    const [abierto, setAbierto] = useState(abrir) // sólo al llegar; al cambiar de sección ya no
+    const cambiar = (s) => { setSeccion(s); setAbierto(undefined) }
     return (
         <div>
-            <Secciones actual={seccion} onChange={setSeccion} activa="border-amber-500 text-amber-400"
+            <Secciones actual={seccion} onChange={cambiar} activa="border-amber-500 text-amber-400"
                 opciones={[['anotar', 'Anotar viaje'], ['porCobrar', `Viajes por cobrar (${pendientes(fletes)})`], ['viajes', 'Viajes']]} />
             {seccion === 'anotar' && <FleteForm />}
-            {seccion === 'porCobrar' && <ViajesList key="porCobrar" pagados={false} />}
-            {seccion === 'viajes' && <ViajesList key="viajes" pagados />}
+            {seccion === 'porCobrar' && <ViajesList key="porCobrar" pagados={false} abrir={abierto} />}
+            {seccion === 'viajes' && <ViajesList key="viajes" pagados abrir={abierto} />}
         </div>
     )
 }
 
 // ─── GASTOS ────────────────────────────────────────────────────────────────────
-function GastosPanel({ inicial = 'anotar' }) {
+function GastosPanel({ inicial = 'anotar', abrir }) {
     const { gastos } = useApp()
     const [seccion, setSeccion] = useState(inicial)
+    const [abierto, setAbierto] = useState(abrir) // sólo al llegar; al cambiar de sección ya no
+    const cambiar = (s) => { setSeccion(s); setAbierto(undefined) }
     return (
         <div>
-            <Secciones actual={seccion} onChange={setSeccion} activa="border-rose-500 text-rose-400"
+            <Secciones actual={seccion} onChange={cambiar} activa="border-rose-500 text-rose-400"
                 opciones={[['anotar', 'Anotar gasto'], ['porPagar', `Gastos por pagar (${pendientes(gastos)})`], ['gastos', 'Gastos']]} />
             {seccion === 'anotar' && <GastoForm />}
-            {seccion === 'porPagar' && <GastosList key="porPagar" pagados={false} />}
-            {seccion === 'gastos' && <GastosList key="gastos" pagados />}
+            {seccion === 'porPagar' && <GastosList key="porPagar" pagados={false} abrir={abierto} />}
+            {seccion === 'gastos' && <GastosList key="gastos" pagados abrir={abierto} />}
         </div>
     )
 }
@@ -63,7 +67,7 @@ function GastosPanel({ inicial = 'anotar' }) {
 export default function OperacionesView({ destino = {} }) {
     const [activeTab, setActiveTab] = useState(destino.tab || 'flete')
     // la sección pedida es sólo del lado al que se entró
-    const inicial = (tab) => tab === (destino.tab || 'flete') ? destino.seccion : undefined
+    const pedido = (tab) => tab === (destino.tab || 'flete') ? { inicial: destino.seccion, abrir: destino.abrir } : {}
 
     return (
         <div className="pb-6">
@@ -105,7 +109,7 @@ export default function OperacionesView({ destino = {} }) {
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
                 >
-                    {activeTab === 'flete' ? <IngresosPanel inicial={inicial('flete')} /> : <GastosPanel inicial={inicial('gasto')} />}
+                    {activeTab === 'flete' ? <IngresosPanel {...pedido('flete')} /> : <GastosPanel {...pedido('gasto')} />}
                 </motion.div>
             </AnimatePresence>
         </div>

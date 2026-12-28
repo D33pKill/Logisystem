@@ -86,7 +86,7 @@ export default function InicioView({ onNavigate }) {
 
             <section>
                 <div className="flex items-baseline justify-between mb-2">
-                    <h2 className="text-xl font-bold">Lo último</h2>
+                    <h2 className="text-xl font-bold">Lo último <span className="font-sans text-sm font-normal text-zinc-500">toca uno para verlo</span></h2>
                     <p className="text-sm text-zinc-500">{camiones.filter(c => !c.is_deleted).length} camiones</p>
                 </div>
                 {actividad.length === 0 ? (
@@ -97,17 +97,23 @@ export default function InicioView({ onNavigate }) {
                             const esViaje = item._tipo === 'flete'
                             const debe = !estaPagado(item)
                             return (
-                                <li key={item.id} className="flex items-center gap-3 px-4 py-3">
-                                    {item.patente && <span className="patente">{item.patente}</span>}
-                                    <div className="min-w-0 flex-1">
-                                        <p className="font-semibold leading-tight truncate">{esViaje ? `Viaje ${item.folio || 'sin folio'}` : tipoGasto(item)}</p>
-                                        <p className="text-sm text-zinc-500">{item.fecha}{debe ? (esViaje ? ', por cobrar' : ', por pagar') : ''}</p>
-                                    </div>
-                                    {isAdmin && (
-                                        <p className={`font-titulo font-bold text-lg tabular-nums ${debe ? 'text-amber-400' : esViaje ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                            {esViaje ? '+' : '-'}{fmt(esViaje ? totalViaje(item) : item.monto)}
-                                        </p>
-                                    )}
+                                <li key={item.id}>
+                                    <button type="button" onClick={() => onNavigate?.('operaciones', esViaje
+                                        ? { seccion: debe ? 'porCobrar' : 'viajes', abrir: item.id }
+                                        : { tab: 'gasto', seccion: debe ? 'porPagar' : 'gastos', abrir: item.id })}
+                                        className="w-full flex items-center gap-3 px-4 py-3 text-left">
+                                        {item.patente && <span className="patente">{item.patente}</span>}
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-semibold leading-tight truncate">{esViaje ? `Viaje ${item.folio || 'sin folio'}` : tipoGasto(item)}</p>
+                                            <p className="text-sm text-zinc-500">{item.fecha}{debe ? (esViaje ? ', por cobrar' : ', por pagar') : ''}</p>
+                                        </div>
+                                        {isAdmin && (
+                                            <p className={`font-titulo font-bold text-lg tabular-nums ${debe ? 'text-amber-400' : esViaje ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                                {esViaje ? '+' : '-'}{fmt(esViaje ? totalViaje(item) : item.monto)}
+                                            </p>
+                                        )}
+                                        <ChevronRight className="w-4 h-4 shrink-0 text-zinc-500" />
+                                    </button>
                                 </li>
                             )
                         })}

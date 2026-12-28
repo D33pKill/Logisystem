@@ -1,10 +1,12 @@
-import { useState } from 'react'
-import { ChevronDown, ChevronUp, Pencil } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Pencil } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useApp } from '../context/AppContext'
+import Detalle, { VerDetalle } from '../components/Detalle'
 import FotosViaje from '../components/FotosViaje'
 import GastoForm from '../components/GastoForm'
 import { Buscador, Chips, Fechas } from '../components/Filtros'
+import { verFecha } from '../utils/fecha'
 import { claveGasto, guardarFotos, leerFotos } from '../utils/fotos'
 import { buscarGastos } from '../utils/gastos'
 import { estaPagado } from '../utils/viajes'
@@ -12,9 +14,11 @@ import { estaPagado } from '../utils/viajes'
 const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`
 const gastosTxt = (n) => `${n} gasto${n !== 1 ? 's' : ''}`
 
-function GastoCard({ gasto, tipo, banco, onEditado }) {
-    const { marcarGastoPagado, updateGasto, isAdmin } = useApp()
-    const [abierto, setAbierto] = useState(false)
+// abrir: se llegó tocando este gasto en Inicio, así que parte abierto y a la vista
+function GastoCard({ gasto, tipo, banco, abrir, onEditado }) {
+    const { marcarGastoPagado, updateGasto, isAdmin, camiones } = useApp()
+    const [abierto, setAbierto] = useState(!!abrir)
+    const tarjeta = useRef(null)
     const [editando, setEditando] = useState(false)
     const [fotos, setFotos] = useState(null)
     const pagado = estaPagado(gasto)
@@ -25,14 +29,12 @@ function GastoCard({ gasto, tipo, banco, onEditado }) {
         gasto.numFotos > 0 && `${gasto.numFotos} foto${gasto.numFotos !== 1 ? 's' : ''}`,
     ].filter(Boolean).join(' · ')
 
-    const alternar = async () => {
-        setAbierto(!abierto)
-        setEditando(false)
-        if (!abierto && fotos === null) {
-            try { setFotos(await leerFotos(claveGasto(gasto.id))) }
-            catch { toast.error('No se pudieron cargar las fotos') }
-        }
-    }
+    useEffect(() => { if (abrir) tarjeta.current.scrollIntoView({ block: 'start' }) }, [abrir])
+    useEffect(() => {
+        if (abierto && fotos === null) leerFotos(claveGasto(gasto.id)).then(setFotos).catch(() => toast.error('No se pudieron cargar las fotos'))
+    }, [abierto, fotos, gasto.id])
+
+    const alternar = () => { setAbierto(!abierto); setEditando(false) }
 
     const cambiarFotos = async (nuevas) => {
         try {
@@ -50,20 +52,20 @@ function GastoCard({ gasto, tipo, banco, onEditado }) {
     }
 
     return (
-        <div className="glass-dark rounded-2xl border border-dark-border p-4">
+        <div ref={tarjeta} className="glass-dark rounded-2xl border border-dark-border p-4 scroll-mt-14">
             <button type="button" onClick={alternar} aria-expanded={abierto} className="w-full flex items-center justify-between gap-3 text-left">
                 <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-zinc-200">
                         {gasto.patente && <span className="patente">{gasto.patente}</span>}
                         <span className="min-w-0 break-words">{tipo}</span>
                     </p>
-                    <p className="text-xs text-zinc-500 truncate">{gasto.fecha}{gasto.nombreEmpleado ? ` · ${gasto.nombreEmpleado}` : ''}</p>
+                    <p className="text-xs text-zinc-500 break-words">{gasto.fecha}{gasto.nombreEmpleado ? ` · ${gasto.nombreEmpleado}` : ''}</p>
                     {datos && <p className="text-xs text-zinc-500 break-words">{datos}</p>}
                     {gasto.descripcion && !abierto && <p className="text-xs text-zinc-500 truncate">{gasto.descripcion}</p>}
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                    {isAdmin && <span className={`text-sm font-bold ${pagado ? 'text-rose-400' : 'text-amber-400'}`}>{fmt(gasto.monto)}</span>}
-                    {abierto ? <ChevronUp className="w-4 h-4 text-zinc-500" /> : <ChevronDown className="w-4 h-4 text-zinc-500" />}
+                <div className="shrink-0 space-y-1 text-right">
+                    {isAdmin && <span className={`block text-sm font-bold ${pagado ? 'text-rose-400' : 'text-amber-400'}`}>{fmt(gasto.monto)}</span>}
+                    <VerDetalle abierto={abierto} />
                 </div>
             </button>
 
@@ -73,8 +75,18 @@ function GastoCard({ gasto, tipo, banco, onEditado }) {
                         <GastoForm gasto={gasto} onCancelar={() => setEditando(false)} onListo={() => { setEditando(false); onEditado(gasto.id) }} />
                     ) : (
                         <>
-                            {gasto.descripcion && <p className="text-sm text-zinc-300 break-words">{gasto.descripcion}</p>}
-                            {banco && <p className="text-xs text-zinc-500">Pagado con {banco}</p>}
+                            <Detalle filas={[
+                                ['Fecha', verFecha(gasto.fecha)],
+                                ['Tipo de gasto', tipo],
+                                ['Referencia', gasto.referencia],
+                                ['N° de orden', gasto.orden],
+                                ['ID de viaje', gasto.idViaje],
+                                ['Camión', [gasto.patente, camiones.find(c => c.id === gasto.camionId)?.modelo].filter(Boolean).join(' · ')],
+                                ['Trabajador', gasto.nombreEmpleado],
+                                ['Monto', isAdmin && fmt(gasto.monto)],
+                                ['Pago', pagado ? `Pagado${banco ? ` con ${banco}` : ''}` : 'Por pagar'],
+                                ['Comentario', gasto.descripcion],
+                            ]} />
                             {isAdmin && (
                                 <button type="button" onClick={() => setEditando(true)}
                                     className="w-full h-12 flex items-center justify-center gap-2 rounded-xl bg-amber-500 text-zinc-950 font-bold">
@@ -96,7 +108,7 @@ function GastoCard({ gasto, tipo, banco, onEditado }) {
 
 const SIN_FILTRO = { texto: '', desde: '', hasta: '', patentes: [], trabajadores: [] }
 
-export default function GastosList({ pagados }) {
+export default function GastosList({ pagados, abrir }) {
     const { gastos: todos, maestros, isAdmin } = useApp()
     const [filtro, setFiltro] = useState(SIN_FILTRO)
     const [verOtros, setVerOtros] = useState(false)
@@ -127,7 +139,7 @@ export default function GastosList({ pagados }) {
     const nombreOtros = pagados ? 'por pagar' : 'ya pagados'
 
     const tarjetas = (grupo) => grupo.map(g => (
-        <GastoCard key={g.id} gasto={g} tipo={nombreTipo(g)} onEditado={setRecienEditado}
+        <GastoCard key={g.id} gasto={g} abrir={g.id === abrir} tipo={nombreTipo(g)} onEditado={setRecienEditado}
             banco={estaPagado(g) && maestros.bancos.find(b => b.id === g.bancoId)?.nombre} />
     ))
 
