@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { CheckCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useApp } from '../context/AppContext'
+import FotosViaje from './FotosViaje'
 import OpcionesTrabajador, { CARGOS_CHOFER, CARGOS_PIONETA } from './OpcionesTrabajador'
 import { fechaHoy } from '../utils/fecha'
+import { claveGasto, guardarFotos } from '../utils/fotos'
+import { viajesConId } from '../utils/gastos'
 import { estaPagado } from '../utils/viajes'
 
 const campo = 'w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-rose-500 transition-all text-base'
@@ -13,7 +16,9 @@ const campo = 'w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-
 const formVacio = () => ({
     fecha: fechaHoy(),
     categoriaId: '',
+    referencia: '',
     orden: '',
+    idViaje: '',
     camionId: '',
     empleadoId: '',
     monto: '',
@@ -40,7 +45,7 @@ function Campo({ id, titulo, opcional, children }) {
 
 // Sin gasto: anota uno nuevo. Con gasto: lo modifica y avisa con onListo / onCancelar.
 export default function GastoForm({ gasto, onListo, onCancelar }) {
-    const { camiones, maestros, empleados, addGasto, editarGasto } = useApp()
+    const { camiones, maestros, empleados, fletes, addGasto, updateGasto, editarGasto } = useApp()
     // lo eliminado no se ofrece, salvo que sea lo que ya tiene el gasto
     const disponibles = (lista, actual) => lista.filter(x => !x.is_deleted || (gasto && x.id === actual))
     const categorias = disponibles(maestros.categoriasGasto, gasto?.categoriaId)
@@ -48,16 +53,32 @@ export default function GastoForm({ gasto, onListo, onCancelar }) {
 
     const [form, setForm] = useState(() => gasto ? formDe(gasto) : formVacio())
     const [guardado, setGuardado] = useState(null)
+    const [fotos, setFotos] = useState([])
+    const delViaje = useRef({}) // patente y conductor que se pusieron solos
     const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }))
 
     const pide = categorias.find(c => c.id === Number(form.categoriaId))?.pide
     const conOrden = pide === 'orden'
     const esPago = pide === 'trabajador'
+    const viajes = viajesConId(fletes, form.idViaje)
+
+    // Al terminar de escribir el ID, el viaje completa la patente y el conductor. Lo elegido a mano no se cambia.
+    const completarConViaje = () => {
+        if (viajes.length !== 1) return
+        const [{ camionId, empleadoId }] = viajes
+        const libre = (k) => !form[k] || form[k] === delViaje.current[k]
+        const puesto = {
+            ...(libre('camionId') && { camionId }),
+            ...(conOrden && libre('empleadoId') && { empleadoId: empleadoId || '' }),
+        }
+        delViaje.current = { ...delViaje.current, ...puesto }
+        setForm(prev => ({ ...prev, ...puesto }))
+    }
 
     const handleSubmit = (e) => {
         e.preventDefault()
-        if (!form.fecha || !form.categoriaId || !(Number(form.monto) > 0) || (!esPago && !form.camionId) || (esPago && !form.empleadoId) || (conOrden && !form.orden.trim())) {
-            toast.error('Completa todos los campos obligatorios')
+        if (!form.fecha || !form.categoriaId || !(Number(form.monto) > 0) || (!esPago && !form.camionId) || (esPago && !form.empleadoId) || (conOrden && !form.referencia.trim() && !form.orden.trim())) {
+            toast.error(conOrden && !form.referencia.trim() && !form.orden.trim() ? 'Anota la referencia o el número de orden' : 'Completa todos los campos obligatorios')
             return
         }
         if (form.pagado === null) {
@@ -67,7 +88,6 @@ export default function GastoForm({ gasto, onListo, onCancelar }) {
         const datos = {
             ...form,
             categoriaId: Number(form.categoriaId),
-            orden: conOrden ? form.orden.trim() : '',
             camionId: Number(form.camionId) || null,
             empleadoId: Number(form.empleadoId) || null,
             bancoId: form.pagado ? Number(form.bancoId) || null : null,
@@ -79,10 +99,15 @@ export default function GastoForm({ gasto, onListo, onCancelar }) {
             onListo?.()
             return
         }
-        addGasto(datos)
+        const nuevo = addGasto(datos)
+        if (fotos.length) {
+            guardarFotos(claveGasto(nuevo.id), fotos)
+                .then(() => updateGasto(nuevo.id, { numFotos: fotos.length }))
+                .catch(() => toast.error('El gasto se guardó, pero las fotos no'))
+        }
         toast.success(form.pagado ? 'Gasto anotado' : 'Gasto anotado en por pagar')
         setGuardado(form.pagado ? 'Quedó en gastos.' : 'Quedó en gastos por pagar.')
-        setTimeout(() => { setGuardado(null); setForm(formVacio()) }, 2000)
+        setTimeout(() => { setGuardado(null); setFotos([]); delViaje.current = {}; setForm(formVacio()) }, 2000)
     }
 
     if (guardado) {
@@ -110,12 +135,29 @@ export default function GastoForm({ gasto, onListo, onCancelar }) {
                 </select>
             </Campo>
 
-            {conOrden && (
-                <Campo id="gasto-orden" titulo="N° de orden">
-                    <input id="gasto-orden" type="text" autoComplete="off" value={form.orden} onChange={e => set('orden', e.target.value)}
-                        placeholder="Ej: 001234" className={campo} required />
-                </Campo>
-            )}
+            <div>
+                <div className="grid grid-cols-2 gap-2">
+                    {[['referencia', 'Referencia'], ['orden', 'N° de orden']].map(([k, titulo]) => (
+                        <label key={k} className="min-w-0 text-sm font-bold text-zinc-300">{titulo}
+                            <input id={`gasto-${k}`} type="text" autoComplete="off" value={form[k]} onChange={e => set(k, e.target.value)}
+                                className={`${campo} mt-2 font-normal`} />
+                        </label>
+                    ))}
+                </div>
+                <p className="mt-2 text-xs text-zinc-500">{conOrden ? 'Anota al menos uno de los dos. *' : 'Opcionales.'}</p>
+            </div>
+
+            <Campo id="gasto-viaje" titulo="ID de viaje" opcional>
+                <input id="gasto-viaje" type="text" autoComplete="off" value={form.idViaje} onChange={e => set('idViaje', e.target.value)} onBlur={completarConViaje}
+                    placeholder="¿De qué viaje es?" className={campo} />
+                {form.idViaje.trim() && (
+                    <p className={`mt-2 text-xs ${viajes.length ? 'text-emerald-400' : 'text-zinc-500'}`}>
+                        {viajes.length === 1 ? `Viaje del ${viajes[0].fecha} · ${viajes[0].patente}${viajes[0].nombreEmpleado ? ` · ${viajes[0].nombreEmpleado}` : ''}`
+                            : viajes.length ? `Hay ${viajes.length} viajes con ese ID.`
+                                : 'No hay un viaje anotado con ese ID. Se guarda igual.'}
+                    </p>
+                )}
+            </Campo>
 
             <Campo id="gasto-camion" titulo="Camión / Patente" opcional={esPago}>
                 <select id="gasto-camion" value={form.camionId ?? ''} onChange={e => set('camionId', e.target.value)} className={`${campo} appearance-none`} required={!esPago}>
@@ -163,11 +205,19 @@ export default function GastoForm({ gasto, onListo, onCancelar }) {
                 </Campo>
             )}
 
-            <Campo id="gasto-descripcion" titulo="Descripción" opcional>
+            <Campo id="gasto-descripcion" titulo="Comentario" opcional>
                 <textarea id="gasto-descripcion" value={form.descripcion} onChange={e => set('descripcion', e.target.value)}
                     rows={2} placeholder={conOrden ? '¿Qué pasó?' : '¿En qué se gastó?'}
                     className="w-full px-4 py-3 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-rose-500 transition-all text-sm resize-none" />
             </Campo>
+
+            {/* Al modificar, las fotos se manejan en la tarjeta del gasto */}
+            {!gasto && (
+                <div>
+                    <p className="text-sm font-bold text-zinc-300 mb-2">Fotos <span className="text-zinc-500 font-normal">(opcional, máx. 4)</span></p>
+                    <FotosViaje fotos={fotos} onChange={setFotos} />
+                </div>
+            )}
 
             <button type="submit" className="w-full h-14 bg-rose-500 text-white rounded-xl font-bold text-lg">
                 {gasto ? 'Guardar cambios' : 'Guardar gasto'}

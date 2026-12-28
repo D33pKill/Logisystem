@@ -1,7 +1,7 @@
 import { filtrarLista, limpiar } from './viajes'
 
 // Tipos de gasto que piden algo más que el monto.
-// 'orden': número de orden y patente. 'trabajador': a quién se le paga; la patente es opcional.
+// 'orden': número de referencia o de orden, y patente. 'trabajador': a quién se le paga; la patente es opcional.
 const TIPOS = [
     { id: 101, nombre: 'Pago diario', pide: 'trabajador' },
     { id: 102, nombre: 'Daños', pide: 'orden' },
@@ -18,10 +18,18 @@ export const conTiposNuevos = (categorias) => {
     return [...actuales, ...faltan.map(t => ({ ...t, is_deleted: false }))]
 }
 
-// Búsqueda por número de orden, tipo de gasto, trabajador, patente o descripción,
+// Un gasto es de un viaje si tiene su mismo ID. Como un ID puede repetirse, la patente también debe calzar.
+export const viajesConId = (viajes, idViaje) => {
+    const id = limpiar(idViaje)
+    return id ? viajes.filter(v => !v.is_deleted && limpiar(v.folio) === id) : []
+}
+export const gastosDelViaje = (gastos, viaje) => gastos.filter(g =>
+    !g.is_deleted && (!g.patente || g.patente === viaje.patente) && viajesConId([viaje], g.idViaje).length > 0)
+
+// Búsqueda por ID de viaje, número de orden o referencia, tipo de gasto, trabajador, patente o comentario,
 // con los mismos filtros de los viajes más el de trabajadores.
 export const buscarGastos = (gastos, { trabajadores = [], ...filtro }, nombreTipo) => filtrarLista(
     gastos.filter(g => !trabajadores.length || trabajadores.includes(g.empleadoId)),
     filtro,
-    g => [g.orden, nombreTipo(g), g.nombreEmpleado, g.patente, g.descripcion]
+    g => [g.idViaje, g.orden, g.referencia, nombreTipo(g), g.nombreEmpleado, g.patente, g.descripcion]
 )

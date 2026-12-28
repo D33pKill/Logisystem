@@ -11,7 +11,7 @@ export default function FotosViaje({ fotos, onChange }) {
         const archivos = Array.from(e.target.files || [])
         e.target.value = ''
         const libres = MAX_FOTOS - fotos.length
-        if (archivos.length > libres) toast.error(`Máximo ${MAX_FOTOS} fotos por viaje`)
+        if (archivos.length > libres) toast.error(`Máximo ${MAX_FOTOS} fotos`)
         setCargando(true)
         try {
             const nuevas = await Promise.all(archivos.slice(0, libres).map(comprimirFoto))
@@ -46,7 +46,7 @@ export default function FotosViaje({ fotos, onChange }) {
             </div>
             {ampliada && (
                 <div className="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4" onClick={() => setAmpliada(null)}>
-                    <img src={ampliada} alt="Foto del viaje" className="max-w-full max-h-full rounded-xl" />
+                    <img src={ampliada} alt="Foto ampliada" className="max-w-full max-h-full rounded-xl" />
                 </div>
             )}
         </div>

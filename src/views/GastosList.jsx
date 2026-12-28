@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { ChevronDown, ChevronUp, Pencil } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useApp } from '../context/AppContext'
+import FotosViaje from '../components/FotosViaje'
 import GastoForm from '../components/GastoForm'
 import { Buscador, Chips, Fechas } from '../components/Filtros'
+import { claveGasto, guardarFotos, leerFotos } from '../utils/fotos'
 import { buscarGastos } from '../utils/gastos'
 import { estaPagado } from '../utils/viajes'
 
@@ -11,10 +13,36 @@ const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`
 const gastosTxt = (n) => `${n} gasto${n !== 1 ? 's' : ''}`
 
 function GastoCard({ gasto, tipo, banco, onEditado }) {
-    const { marcarGastoPagado, isAdmin } = useApp()
+    const { marcarGastoPagado, updateGasto, isAdmin } = useApp()
     const [abierto, setAbierto] = useState(false)
     const [editando, setEditando] = useState(false)
+    const [fotos, setFotos] = useState(null)
     const pagado = estaPagado(gasto)
+    const datos = [
+        gasto.idViaje && `Viaje: ${gasto.idViaje}`,
+        gasto.orden && `Orden: ${gasto.orden}`,
+        gasto.referencia && `Ref: ${gasto.referencia}`,
+        gasto.numFotos > 0 && `${gasto.numFotos} foto${gasto.numFotos !== 1 ? 's' : ''}`,
+    ].filter(Boolean).join(' · ')
+
+    const alternar = async () => {
+        setAbierto(!abierto)
+        setEditando(false)
+        if (!abierto && fotos === null) {
+            try { setFotos(await leerFotos(claveGasto(gasto.id))) }
+            catch { toast.error('No se pudieron cargar las fotos') }
+        }
+    }
+
+    const cambiarFotos = async (nuevas) => {
+        try {
+            await guardarFotos(claveGasto(gasto.id), nuevas)
+            setFotos(nuevas)
+            updateGasto(gasto.id, { numFotos: nuevas.length })
+        } catch {
+            toast.error('No se pudo guardar la foto en este equipo')
+        }
+    }
 
     const cambiarPago = () => {
         marcarGastoPagado(gasto.id, !pagado)
@@ -23,14 +51,14 @@ function GastoCard({ gasto, tipo, banco, onEditado }) {
 
     return (
         <div className="glass-dark rounded-2xl border border-dark-border p-4">
-            <button type="button" onClick={() => { setAbierto(!abierto); setEditando(false) }} aria-expanded={abierto} className="w-full flex items-center justify-between gap-3 text-left">
+            <button type="button" onClick={alternar} aria-expanded={abierto} className="w-full flex items-center justify-between gap-3 text-left">
                 <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-zinc-200">
                         {gasto.patente && <span className="patente">{gasto.patente}</span>}
                         <span className="min-w-0 break-words">{tipo}</span>
                     </p>
                     <p className="text-xs text-zinc-500 truncate">{gasto.fecha}{gasto.nombreEmpleado ? ` · ${gasto.nombreEmpleado}` : ''}</p>
-                    {gasto.orden && <p className="text-xs text-zinc-500 truncate">Orden: {gasto.orden}</p>}
+                    {datos && <p className="text-xs text-zinc-500 break-words">{datos}</p>}
                     {gasto.descripcion && !abierto && <p className="text-xs text-zinc-500 truncate">{gasto.descripcion}</p>}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -53,6 +81,7 @@ function GastoCard({ gasto, tipo, banco, onEditado }) {
                                     <Pencil className="w-4 h-4" /> Modificar gasto
                                 </button>
                             )}
+                            {fotos !== null && <FotosViaje fotos={fotos} onChange={cambiarFotos} />}
                             <button type="button" onClick={cambiarPago}
                                 className={`w-full h-12 rounded-xl font-bold text-sm ${pagado ? 'border border-amber-500/40 text-amber-400' : 'bg-emerald-600 text-white'}`}>
                                 {pagado ? 'Devolver a por pagar' : 'Marcar como pagado'}
@@ -107,7 +136,7 @@ export default function GastosList({ pagados }) {
             {gastos.length > 0 && (
                 <div className="space-y-2 pb-2">
                     <Buscador valor={filtro.texto} onChange={texto => filtrar({ texto })}
-                        etiqueta="Buscar por número de orden, tipo de gasto, trabajador o patente" placeholder="Orden, tipo, nombre o patente" />
+                        etiqueta="Buscar por ID de viaje, número de orden, referencia, tipo de gasto, trabajador o patente" placeholder="ID de viaje, orden o referencia" />
                     {patentes.length > 1 && (
                         <Chips titulo="Patentes: toca una o varias" etiqueta="Filtrar por patente" todos="Todas" estilo="patente"
                             opciones={patentes.map(p => [p, p])} elegidos={filtro.patentes} onChange={patentes => filtrar({ patentes })} />

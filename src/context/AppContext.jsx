@@ -344,7 +344,9 @@ export const AppProvider = ({ children }) => {
         camionId: data.camionId || null,
         patente: camiones.find(c => c.id === data.camionId)?.patente || '',
         categoriaId: data.categoriaId,
-        orden: data.orden || '',
+        referencia: data.referencia?.trim() || '',
+        orden: data.orden?.trim() || '',
+        idViaje: data.idViaje?.trim() || '',
         empleadoId: data.empleadoId || null,
         nombreEmpleado: empleados.find(e => e.id === data.empleadoId)?.nombre || null,
         bancoId: data.bancoId,
@@ -357,6 +359,7 @@ export const AppProvider = ({ children }) => {
         const nuevo = {
             id: Date.now(),
             ...datosGasto(data),
+            numFotos: 0,
             pagado: data.pagado,
             fechaPago: data.pagado ? ahora : null,
             is_deleted: false,
@@ -364,9 +367,14 @@ export const AppProvider = ({ children }) => {
             creadoEn: ahora
         }
         setGastosState(prev => [nuevo, ...prev])
-        logAction('Registró gasto', [nombreCategoria(nuevo.categoriaId), nuevo.orden && `Orden ${nuevo.orden}`, nuevo.patente, nuevo.nombreEmpleado,
+        logAction('Registró gasto', [nombreCategoria(nuevo.categoriaId), nuevo.referencia && `Referencia ${nuevo.referencia}`, nuevo.orden && `Orden ${nuevo.orden}`, nuevo.idViaje && `Viaje ${nuevo.idViaje}`, nuevo.patente, nuevo.nombreEmpleado,
             `$${nuevo.monto?.toLocaleString('es-CL')}`, nuevo.pagado ? 'pagado' : 'por pagar'].filter(Boolean).join(' - '))
         return nuevo
+    }
+
+    const updateGasto = (id, cambios) => {
+        setGastosState(prev => prev.map(x => x.id === id ? { ...x, ...cambios } : x))
+        logAction('Actualizó gasto', `ID ${id}`)
     }
 
     const editarGasto = (id, data) => {
@@ -376,7 +384,7 @@ export const AppProvider = ({ children }) => {
         setGastosState(prev => prev.map(x => x.id === id ? { ...x, ...cambios } : x))
         const tipo = nombreCategoria(previo.categoriaId)
         const detalle = detalleCambios({ ...previo, tipo }, { ...cambios, tipo: nombreCategoria(cambios.categoriaId) },
-            { fecha: 'fecha', tipo: 'tipo', orden: 'orden', patente: 'patente', nombreEmpleado: 'trabajador', monto: 'monto', descripcion: 'descripción' })
+            { fecha: 'fecha', tipo: 'tipo', referencia: 'referencia', orden: 'orden', idViaje: 'ID de viaje', patente: 'patente', nombreEmpleado: 'trabajador', monto: 'monto', descripcion: 'comentario' })
         logAction('Modificó gasto', `${tipo}${detalle ? ' - ' + detalle : ''}`)
     }
 
@@ -515,6 +523,7 @@ export const AppProvider = ({ children }) => {
         // Gastos
         gastos,
         addGasto,
+        updateGasto,
         editarGasto,
         marcarGastoPagado,
         deleteGasto,

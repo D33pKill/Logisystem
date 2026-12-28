@@ -1,4 +1,4 @@
-// Fotos de viajes en IndexedDB (solo en este equipo; localStorage no alcanza).
+// Fotos de viajes y gastos en IndexedDB (solo en este equipo; localStorage no alcanza).
 import { EJEMPLO } from '../data/ejemplo'
 
 const DB_NAME = EJEMPLO ? 'logisystem_fotos_ejemplo' : 'logisystem_fotos'
@@ -22,10 +22,12 @@ const operar = async (modo, accion) => {
     })
 }
 
-export const guardarFotos = (viajeId, fotos) =>
-    operar('readwrite', s => fotos.length ? s.put(fotos, viajeId) : s.delete(viajeId))
+// clave: el id del viaje, o claveGasto(id) para un gasto
+export const claveGasto = (id) => `gasto-${id}`
+export const guardarFotos = (clave, fotos) =>
+    operar('readwrite', s => fotos.length ? s.put(fotos, clave) : s.delete(clave))
 
-export const leerFotos = async (viajeId) => (await operar('readonly', s => s.get(viajeId))) || []
+export const leerFotos = async (clave) => (await operar('readonly', s => s.get(clave))) || []
 
 export const borrarTodasLasFotos = () => operar('readwrite', s => s.clear())
 
