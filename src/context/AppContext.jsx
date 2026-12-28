@@ -10,24 +10,27 @@ import {
     auditLogInicial,
     USUARIOS
 } from '../data/mockData'
+import { EJEMPLO, datosEjemplo } from '../data/ejemplo'
 import { montosDe, tarifaDe, estaPagado, mismaProforma, totalViaje } from '../utils/viajes'
 import { borrarTodasLasFotos } from '../utils/fotos'
 
 const AppContext = createContext()
 
+const PREFIJO = EJEMPLO ? 'logisystem_ejemplo_' : 'logisystem_'
+
 const STORAGE_KEYS = {
-    MAESTROS: 'logisystem_maestros',
-    CAMIONES: 'logisystem_camiones',
-    TARIFAS: 'logisystem_tarifas',
-    EMPLEADOS: 'logisystem_empleados',
-    FLETES: 'logisystem_fletes',
-    GASTOS: 'logisystem_gastos',
-    ABONOS: 'logisystem_abonos',
-    AUDIT_LOG: 'logisystem_audit_log',
-    CURRENT_USER: 'logisystem_current_user',
+    MAESTROS: `${PREFIJO}maestros`,
+    CAMIONES: `${PREFIJO}camiones`,
+    TARIFAS: `${PREFIJO}tarifas`,
+    EMPLEADOS: `${PREFIJO}empleados`,
+    FLETES: `${PREFIJO}fletes`,
+    GASTOS: `${PREFIJO}gastos`,
+    ABONOS: `${PREFIJO}abonos`,
+    AUDIT_LOG: `${PREFIJO}audit_log`,
+    CURRENT_USER: `${PREFIJO}current_user`,
     // Legacy (mantener para compatibilidad)
-    TRANSACTIONS: 'logisystem_transactions',
-    ACCOUNTS: 'logisystem_accounts',
+    TRANSACTIONS: `${PREFIJO}transactions`,
+    ACCOUNTS: `${PREFIJO}accounts`,
 }
 
 const load = (key, fallback) => {
@@ -66,7 +69,7 @@ export const AppProvider = ({ children }) => {
 
     // ─── Flota ────────────────────────────────────────────────────────────────
     const [camiones, setCamionesState] = useState(() =>
-        load(STORAGE_KEYS.CAMIONES, camionesIniciales)
+        load(STORAGE_KEYS.CAMIONES, EJEMPLO ? datosEjemplo.camiones : camionesIniciales)
     )
 
     const [tarifas, setTarifasState] = useState(() =>
@@ -76,7 +79,7 @@ export const AppProvider = ({ children }) => {
     // ─── Empleados ────────────────────────────────────────────────────────────
     const [empleados, setEmpleadosState] = useState(() => {
         const stored = load(STORAGE_KEYS.EMPLEADOS, null)
-        if (!stored) return empleadosIniciales
+        if (!stored) return EJEMPLO ? datosEjemplo.empleados : empleadosIniciales
         // Merge: agrega campos nuevos a registros viejos sin sobreescribir valores existentes
         const defaults = {
             email: '', notas: '', tipoContrato: 'planta',
@@ -87,15 +90,15 @@ export const AppProvider = ({ children }) => {
 
     // ─── Operaciones ──────────────────────────────────────────────────────────
     const [fletes, setFletesState] = useState(() =>
-        load(STORAGE_KEYS.FLETES, fletesIniciales)
+        load(STORAGE_KEYS.FLETES, EJEMPLO ? datosEjemplo.fletes : fletesIniciales)
     )
 
     const [gastos, setGastosState] = useState(() =>
-        load(STORAGE_KEYS.GASTOS, gastosIniciales)
+        load(STORAGE_KEYS.GASTOS, EJEMPLO ? datosEjemplo.gastos : gastosIniciales)
     )
 
     const [abonos, setAbonosState] = useState(() =>
-        load(STORAGE_KEYS.ABONOS, abonosIniciales)
+        load(STORAGE_KEYS.ABONOS, EJEMPLO ? datosEjemplo.abonos : abonosIniciales)
     )
 
     // ─── Auditoría ─────────────────────────────────────────────────────────────

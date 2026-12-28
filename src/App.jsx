@@ -10,6 +10,7 @@ import OperacionesView from './views/OperacionesView'
 import PersonalView from './views/PersonalView'
 import AjustesView from './views/AjustesView'
 import PerfilView from './views/PerfilView'
+import AvisoEjemplo from './components/AvisoEjemplo'
 
 const toastConfig = {
     duration: 3500,
@@ -43,6 +44,7 @@ function AppContent() {
         return (
             <>
                 <Toaster position="top-right" toastOptions={toastConfig} />
+                <AvisoEjemplo className="fixed top-0 inset-x-0 z-50" />
                 <LoginView onLoginSuccess={() => { }} />
             </>
         )
@@ -60,6 +62,7 @@ function AppContent() {
 
                 {/* Zona de contenido — empuja a la derecha del sidebar en desktop */}
                 <div className="flex-1 min-w-0 flex flex-col min-h-screen md:ml-64">
+                    <AvisoEjemplo className="sticky top-0 z-20" />
                     <main className="flex-1 px-4 pt-2 pb-24 md:pb-8 md:px-8 md:pt-6 max-w-4xl mx-auto w-full">
                         <AnimatePresence mode="wait">
                             {activeView === 'inicio' && (

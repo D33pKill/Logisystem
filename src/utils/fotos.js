@@ -1,5 +1,7 @@
 // Fotos de viajes en IndexedDB (solo en este equipo; localStorage no alcanza).
-const DB_NAME = 'logisystem_fotos'
+import { EJEMPLO } from '../data/ejemplo'
+
+const DB_NAME = EJEMPLO ? 'logisystem_fotos_ejemplo' : 'logisystem_fotos'
 const STORE = 'fotos'
 export const MAX_FOTOS = 4
 
