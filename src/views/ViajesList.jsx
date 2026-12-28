@@ -57,6 +57,7 @@ function ViajeCard({ viaje, tipoNombre, onEditado }) {
                 <div className="min-w-0">
                     <p className="flex items-center gap-2 font-bold text-zinc-200"><span className="patente">{viaje.patente}</span><span className="truncate">Viaje {viaje.folio || 'sin folio'}</span></p>
                     <p className="text-xs text-zinc-500 truncate">{viaje.fecha}{tipoNombre ? ` · ${tipoNombre}` : ''}{viaje.nombreEmpleado ? ` · ${viaje.nombreEmpleado}` : ''}</p>
+                    {viaje.nombrePioneta && <p className="text-xs text-zinc-500 truncate">Pioneta: {viaje.nombrePioneta}</p>}
                     <p className="text-xs text-zinc-600 truncate">
                         Proforma: {viaje.proforma || '—'} · Factura: {viaje.factura || '—'}{viaje.numFotos ? ` · ${viaje.numFotos}` : ''}
                     </p>

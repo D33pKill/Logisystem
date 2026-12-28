@@ -110,7 +110,7 @@ function ModalTrabajador({ trabajador, onSave, onClose }) {
                         <div>
                             <label className={labelCls}>Cargo</label>
                             <select value={form.cargo} onChange={e => set('cargo', e.target.value)} className={inputCls + " appearance-none"}>
-                                <option>Chofer</option><option>Ayudante</option><option>Administrativo</option>
+                                <option>Chofer</option><option>Pioneta</option><option>Ayudante</option><option>Administrativo</option>
                             </select>
                         </div>
                         <div>
@@ -502,6 +502,7 @@ function PanelLiquidaciones() {
     const abonosDe = (empId) => abonos.filter(a => a.empleadoId === empId && a.mes === mesActual && !a.is_deleted)
     const totalAbonos = (empId) => abonosDe(empId).reduce((s, a) => s + a.monto, 0)
     const fletesDelMes = (empId) => fletes.filter(f => !f.is_deleted && f.fecha?.startsWith(mesActual) && f.empleadoId === empId)
+    const viajesComoPioneta = (empId) => fletes.filter(f => !f.is_deleted && f.fecha?.startsWith(mesActual) && f.pionetaId === empId).length
     const totalFletesDe = (empId) => fletesDelMes(empId).reduce((s, f) => s + (f.montoCliente || 0), 0)
 
     const handlePDF = (emp) => {
@@ -544,6 +545,9 @@ function PanelLiquidaciones() {
                                 <div className="text-left">
                                     <p className="font-bold text-zinc-200 text-sm">{emp.nombre}</p>
                                     <p className="text-xs text-zinc-600">{lista.length} abono{lista.length !== 1 ? 's' : ''} · {fletesDelMes(emp.id).length} ingreso{fletesDelMes(emp.id).length !== 1 ? 's' : ''}</p>
+                                    {viajesComoPioneta(emp.id) > 0 && (
+                                        <p className="text-xs text-zinc-500">{viajesComoPioneta(emp.id)} viaje{viajesComoPioneta(emp.id) !== 1 ? 's' : ''} como pioneta</p>
+                                    )}
                                 </div>
                             </div>
                             <div className="flex items-center gap-3">

@@ -9,10 +9,13 @@ import { guardarFotos } from '../utils/fotos'
 
 const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`
 
+const CARGOS_PIONETA = ['Pioneta', 'Ayudante']
+
 const formVacio = () => ({
     fecha: new Date().toISOString().split('T')[0],
     camionId: '',
     empleadoId: '',
+    pionetaId: '',
     folio: '',
     proforma: '',
     factura: '',
@@ -26,6 +29,17 @@ const formDe = (viaje) => Object.fromEntries(
     Object.entries(formVacio()).map(([k, vacio]) => [k, viaje[k] ?? (k === 'fecha' ? '' : vacio)])
 )
 
+// Trabajadores para elegir: primero los del cargo que corresponde, después el resto
+function OpcionesTrabajador({ lista, cargos, titulo }) {
+    const delCargo = lista.filter(e => cargos.includes(e.cargo))
+    const resto = lista.filter(e => !cargos.includes(e.cargo))
+    return [[titulo, delCargo], ['Otros trabajadores', resto]].map(([nombre, grupo]) => grupo.length > 0 && (
+        <optgroup key={nombre} label={nombre}>
+            {grupo.map(e => <option key={e.id} value={e.id}>{e.nombre} · {e.rut}</option>)}
+        </optgroup>
+    ))
+}
+
 // Sin viaje: anota uno nuevo. Con viaje: lo modifica y avisa con onListo / onCancelar.
 export default function FleteForm({ viaje, onListo, onCancelar }) {
     const { camiones, maestros, empleados, addFlete, updateFlete, editarFlete, isAdmin, getTarifaValor } = useApp()
@@ -34,6 +48,7 @@ export default function FleteForm({ viaje, onListo, onCancelar }) {
     const camionesActivos = disponibles(camiones, viaje?.camionId)
     const tiposOp = disponibles(maestros.tiposOperacion, viaje?.tipoOperacionId)
     const choferes = disponibles(empleados, viaje?.empleadoId)
+    const pionetas = disponibles(empleados, viaje?.pionetaId)
 
     const [form, setForm] = useState(() => viaje ? formDe(viaje) : formVacio())
     const [saved, setSaved] = useState(false)
@@ -64,6 +79,7 @@ export default function FleteForm({ viaje, onListo, onCancelar }) {
             tipoOperacionId: Number(form.tipoOperacionId),
             montoCliente: Number(form.montoCliente),
             empleadoId: form.empleadoId ? Number(form.empleadoId) : null,
+            pionetaId: form.pionetaId ? Number(form.pionetaId) : null,
         }
         if (viaje) {
             editarFlete(viaje.id, datos)
@@ -145,13 +161,24 @@ export default function FleteForm({ viaje, onListo, onCancelar }) {
             {/* Chofer Asignado */}
             <div>
                 <label className="block text-sm font-bold text-zinc-300 mb-2">Chofer Asignado <span className="text-zinc-600 font-normal">(opcional)</span></label>
-                <select value={form.empleadoId} onChange={e => set('empleadoId', e.target.value)}
+                <select value={form.empleadoId} onChange={e => { set('empleadoId', e.target.value); if (e.target.value === String(form.pionetaId)) set('pionetaId', '') }}
                     className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-amber-500 transition-all text-base appearance-none">
                     <option value="">— Sin chofer asignado —</option>
-                    {choferes.map(emp => (
-                        <option key={emp.id} value={emp.id}>{emp.nombre} · {emp.rut}</option>
-                    ))}
+                    <OpcionesTrabajador lista={choferes} cargos={['Chofer']} titulo="Choferes" />
                 </select>
+            </div>
+
+            {/* Pioneta Asignado: no puede ser el mismo chofer */}
+            <div>
+                <label htmlFor="pioneta" className="block text-sm font-bold text-zinc-300 mb-2">Pioneta Asignado <span className="text-zinc-600 font-normal">(opcional)</span></label>
+                <select id="pioneta" value={form.pionetaId} onChange={e => set('pionetaId', e.target.value)}
+                    className="w-full h-14 px-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-amber-500 transition-all text-base appearance-none">
+                    <option value="">— Sin pioneta asignado —</option>
+                    <OpcionesTrabajador lista={pionetas.filter(e => String(e.id) !== String(form.empleadoId))} cargos={CARGOS_PIONETA} titulo="Pionetas" />
+                </select>
+                {!pionetas.some(e => CARGOS_PIONETA.includes(e.cargo)) && (
+                    <p className="mt-2 text-xs text-zinc-500">Para agregar uno nuevo: entra a Personal, toca Agregar y elige el cargo Pioneta.</p>
+                )}
             </div>
 
             {/* Folio */}

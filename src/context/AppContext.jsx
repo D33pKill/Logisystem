@@ -212,19 +212,19 @@ export const AppProvider = ({ children }) => {
     const addEmpleado = (data) => {
         const nuevo = { id: Date.now(), is_deleted: false, ...data }
         setEmpleadosState(prev => [...prev, nuevo])
-        logAction('Agregó chofer', data.nombre)
+        logAction('Agregó trabajador', data.nombre)
         return nuevo
     }
 
     const updateEmpleado = (id, data) => {
         setEmpleadosState(prev => prev.map(e => e.id === id ? { ...e, ...data } : e))
-        logAction('Actualizó chofer', `ID ${id}`)
+        logAction('Actualizó trabajador', `ID ${id}`)
     }
 
     const deleteEmpleado = (id) => {
         const e = empleados.find(x => x.id === id)
         setEmpleadosState(prev => prev.map(x => x.id === id ? { ...x, is_deleted: true } : x))
-        logAction('Eliminó chofer', e?.nombre || id)
+        logAction('Eliminó trabajador', e?.nombre || id)
     }
 
     // ─── FLETES ────────────────────────────────────────────────────────────────
@@ -232,6 +232,7 @@ export const AppProvider = ({ children }) => {
     const datosFlete = (data, previo) => {
         const camion = camiones.find(c => c.id === data.camionId)
         const empleado = empleados.find(e => e.id === data.empleadoId)
+        const pioneta = empleados.find(e => e.id === data.pionetaId)
         const tarifa = tarifaDe(data, previo, getTarifaValor)
         const { neto: montoBase, iva, total } = montosDe(data, previo)
 
@@ -241,6 +242,8 @@ export const AppProvider = ({ children }) => {
             patente: camion?.patente || 'N/A',
             empleadoId: data.empleadoId || null,
             nombreEmpleado: empleado?.nombre || null,
+            pionetaId: data.pionetaId || null,
+            nombrePioneta: pioneta?.nombre || null,
             folio: data.folio?.trim() || '',
             montoCliente: data.montoCliente,
             tipoOperacionId: data.tipoOperacionId,
@@ -268,7 +271,7 @@ export const AppProvider = ({ children }) => {
             creadoEn: new Date().toISOString()
         }
         setFletesState(prev => [nuevo, ...prev])
-        logAction('Registró ingreso', `Folio ${nuevo.folio} - Patente ${nuevo.patente}${nuevo.nombreEmpleado ? ' - ' + nuevo.nombreEmpleado : ''}`)
+        logAction('Registró ingreso', `Folio ${nuevo.folio} - Patente ${nuevo.patente}${nuevo.nombreEmpleado ? ' - ' + nuevo.nombreEmpleado : ''}${nuevo.nombrePioneta ? ' - Pioneta ' + nuevo.nombrePioneta : ''}`)
         return nuevo
     }
 
@@ -283,7 +286,7 @@ export const AppProvider = ({ children }) => {
         const cambios = datosFlete(data, previo)
         setFletesState(prev => prev.map(x => x.id === id ? { ...x, ...cambios } : x))
         // El registro dice qué cambió, con el valor de antes y el de ahora
-        const campos = { fecha: 'fecha', patente: 'patente', nombreEmpleado: 'chofer', folio: 'ID', proforma: 'proforma', factura: 'factura', montoTotal: 'total', descripcion: 'notas' }
+        const campos = { fecha: 'fecha', patente: 'patente', nombreEmpleado: 'chofer', nombrePioneta: 'pioneta', folio: 'ID', proforma: 'proforma', factura: 'factura', montoTotal: 'total', descripcion: 'notas' }
         const ver = v => v === null || v === undefined || v === '' ? 'vacío' : v
         const detalle = Object.entries(campos)
             .map(([k, nombre]) => [nombre, ver(k === 'montoTotal' ? totalViaje(previo) : previo[k]), ver(cambios[k])])
