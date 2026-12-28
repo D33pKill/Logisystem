@@ -6,13 +6,14 @@ import { useApp } from '../context/AppContext'
 import FotosViaje from './FotosViaje'
 import { montosDe, tarifaDe } from '../utils/viajes'
 import { guardarFotos } from '../utils/fotos'
+import { fechaHoy } from '../utils/fecha'
 
 const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`
 
 const CARGOS_PIONETA = ['Pioneta', 'Ayudante']
 
 const formVacio = () => ({
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: fechaHoy(),
     camionId: '',
     empleadoId: '',
     pionetaId: '',

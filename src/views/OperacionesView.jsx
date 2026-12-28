@@ -5,6 +5,7 @@ import { FileText, DollarSign, CheckCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
 import FleteForm from '../components/FleteForm'
 import ViajesList from './ViajesList'
+import { fechaHoy } from '../utils/fecha'
 
 const TABS = [
     { id: 'flete', label: 'Registrar Ingreso', icon: FileText, color: 'amber' },
@@ -47,7 +48,7 @@ function GastoForm() {
     const bancos = maestros.bancos.filter(b => !b.is_deleted)
 
     const [form, setForm] = useState({
-        fecha: new Date().toISOString().split('T')[0],
+        fecha: fechaHoy(),
         camionId: '',
         categoriaId: '',
         bancoId: '',
@@ -73,7 +74,7 @@ function GastoForm() {
         })
         toast.success('Gasto registrado correctamente')
         setSaved(true)
-        setTimeout(() => { setSaved(false); setForm({ fecha: new Date().toISOString().split('T')[0], camionId: '', categoriaId: '', bancoId: '', monto: '', descripcion: '' }) }, 2000)
+        setTimeout(() => { setSaved(false); setForm({ fecha: fechaHoy(), camionId: '', categoriaId: '', bancoId: '', monto: '', descripcion: '' }) }, 2000)
     }
 
     if (saved) {

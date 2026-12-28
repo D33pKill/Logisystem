@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useApp } from '../context/AppContext'
+import { fechaHoy } from '../utils/fecha'
 import { generarLiquidacionPDF } from '../utils/liquidacionPDF'
 import {
     Users, Plus, Pencil, Trash2, X, CheckCircle, User, Phone,
@@ -496,7 +497,7 @@ function PanelLiquidaciones() {
     const activos = empleados.filter(e => !e.is_deleted)
     const mesActual = getMesActual()
     const [expanded, setExpanded] = useState(null)
-    const [abonoForm, setAbonoForm] = useState({ monto: '', fecha: new Date().toISOString().split('T')[0], descripcion: '' })
+    const [abonoForm, setAbonoForm] = useState({ monto: '', fecha: fechaHoy(), descripcion: '' })
     const [showAbonoForm, setShowAbonoForm] = useState(null)
 
     const abonosDe = (empId) => abonos.filter(a => a.empleadoId === empId && a.mes === mesActual && !a.is_deleted)
@@ -520,7 +521,7 @@ function PanelLiquidaciones() {
         if (!abonoForm.monto) return
         addAbono({ empleadoId: empId, monto: Number(abonoForm.monto), fecha: abonoForm.fecha, descripcion: abonoForm.descripcion, mes: mesActual })
         toast.success(`Abono de ${fmt(Number(abonoForm.monto))} registrado para ${nombre} `)
-        setAbonoForm({ monto: '', fecha: new Date().toISOString().split('T')[0], descripcion: '' })
+        setAbonoForm({ monto: '', fecha: fechaHoy(), descripcion: '' })
         setShowAbonoForm(null)
     }
 
