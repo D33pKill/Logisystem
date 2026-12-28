@@ -1,10 +1,10 @@
-import { useState } from 'react'
-import { ChevronDown, ChevronUp, Pencil, Search, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, ChevronUp, Eraser, Pencil, Search, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useApp } from '../context/AppContext'
 import FleteForm from '../components/FleteForm'
 import FotosViaje from '../components/FotosViaje'
-import { buscarViajes, estaPagado, totalViaje } from '../utils/viajes'
+import { buscarViajes, estaPagado, mismaProforma, proformasDe, totalViaje } from '../utils/viajes'
 import { guardarFotos, leerFotos } from '../utils/fotos'
 
 const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`
@@ -18,6 +18,9 @@ function ViajeCard({ viaje, tipoNombre, onEditado }) {
     const [factura, setFactura] = useState(viaje.factura || '')
     const [fotos, setFotos] = useState(null)
     const pagado = estaPagado(viaje)
+
+    // La proforma puede borrarse desde arriba con la tarjeta abierta: que no quede el número viejo a la vista
+    useEffect(() => { setProforma(viaje.proforma || ''); setEditando(false) }, [viaje.proforma])
 
     const alternar = async () => {
         setAbierto(!abierto)
@@ -67,7 +70,7 @@ function ViajeCard({ viaje, tipoNombre, onEditado }) {
             {abierto && editando && (
                 <div className="mt-4 border-t border-zinc-800 pt-4">
                     <FleteForm viaje={viaje} onCancelar={() => setEditando(false)}
-                        onListo={(datos) => { setProforma(datos.proforma.trim()); setFactura(datos.factura.trim()); setEditando(false); onEditado(viaje.id) }} />
+                        onListo={(datos) => { setFactura(datos.factura.trim()); setEditando(false); onEditado(viaje.id) }} />
                 </div>
             )}
 
@@ -105,14 +108,45 @@ function ViajeCard({ viaje, tipoNombre, onEditado }) {
     )
 }
 
-const SIN_FILTRO = { texto: '', desde: '', hasta: '', patentes: [] }
+const viajesTxt = (n) => `${n} viaje${n !== 1 ? 's' : ''}`
+
+// La proforma elegida y el botón para borrarla de todos sus viajes por cobrar
+function BorrarProforma({ numero, cantidad, ocultos, onBorrar }) {
+    const [preguntando, setPreguntando] = useState(false)
+    const pregunta = useRef(null)
+    // en el celular la barra de abajo taparía los botones
+    useEffect(() => { pregunta.current?.scrollIntoView({ block: 'center' }) }, [preguntando])
+    if (!preguntando) return (
+        <button type="button" onClick={() => setPreguntando(true)}
+            className="w-full min-h-12 px-3 py-2 flex items-center justify-center gap-2 rounded-xl border-2 border-rose-500 text-rose-400 font-bold text-sm">
+            <Eraser className="w-4 h-4 shrink-0" /> Borrar proforma {numero} de {cantidad === 1 ? 'su viaje' : `sus ${cantidad} viajes`}
+        </button>
+    )
+    return (
+        <div ref={pregunta} role="alertdialog" aria-label={`Borrar proforma ${numero}`} className="rounded-xl border-2 border-rose-500 p-4 space-y-3">
+            <p className="font-bold text-zinc-200">¿Borrar la proforma {numero} de {viajesTxt(cantidad)}?</p>
+            <p className="text-sm text-zinc-400">
+                Los viajes no se borran: quedan por cobrar, con la proforma en blanco.
+                {ocultos > 0 && ` Incluye ${viajesTxt(ocultos)} que ahora no ves por los otros filtros.`}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setPreguntando(false)} className="h-12 rounded-xl border border-zinc-700 text-zinc-200 font-bold text-sm">No, dejarla</button>
+                <button type="button" onClick={onBorrar} className="h-12 rounded-xl bg-rose-600 text-white font-bold text-sm">Sí, borrar</button>
+            </div>
+        </div>
+    )
+}
+
+const SIN_FILTRO = { texto: '', desde: '', hasta: '', patentes: [], proforma: '' }
 
 export default function ViajesList({ pagados }) {
-    const { fletes, maestros, isAdmin } = useApp()
+    const { fletes, maestros, isAdmin, borrarProforma, devolverProforma } = useApp()
     const [filtro, setFiltro] = useState(SIN_FILTRO)
     const [verOtros, setVerOtros] = useState(false)
     // el viaje recién modificado sigue a la vista aunque ya no calce con lo buscado
     const [recienEditado, setRecienEditado] = useState(null)
+    const [escrita, setEscrita] = useState('') // número de proforma a medio escribir
+    const [borrada, setBorrada] = useState(null) // última proforma borrada, para poder deshacer
     const filtrar = (cambio) => { setFiltro(f => ({ ...f, ...cambio })); setVerOtros(false); setRecienEditado(null) }
 
     const viajes = fletes
@@ -121,18 +155,25 @@ export default function ViajesList({ pagados }) {
     const texto = filtro.texto.trim()
     const conFechas = filtro.desde || filtro.hasta
     const conPatentes = filtro.patentes.length > 0
-    const filtrando = texto || conFechas || conPatentes
+    const conProforma = filtro.proforma.trim()
+    const filtrando = texto || conFechas || conPatentes || conProforma
     const patentes = [...new Set(viajes.map(v => v.patente))].sort()
     const alternarPatente = (p) => filtrar({
         patentes: filtro.patentes.includes(p) ? filtro.patentes.filter(x => x !== p) : [...filtro.patentes, p]
     })
+    // las proformas se manejan sólo en los viajes por cobrar
+    const porCobrar = pagados ? [] : viajes.filter(v => !estaPagado(v))
+    const proformas = proformasDe(porCobrar)
+    const elegida = proformas.find(p => mismaProforma(p.numero, filtro.proforma))
+    const elegirProforma = (numero) => { setEscrita(''); filtrar({ proforma: numero }) }
+    const quitarFiltros = () => { setEscrita(''); filtrar(SIN_FILTRO) }
     const encontrados = buscarViajes(viajes, filtro)
     const editado = recienEditado && !encontrados.some(v => v.id === recienEditado) && viajes.find(v => v.id === recienEditado)
     if (editado) encontrados.unshift(editado)
 
     const lista = encontrados.filter(f => estaPagado(f) === pagados)
-    // al buscar un número o patente también se mira la otra pestaña
-    const otros = texto || conPatentes ? encontrados.filter(f => estaPagado(f) !== pagados) : []
+    // al buscar un número, patente o proforma también se mira la otra pestaña
+    const otros = texto || conPatentes || conProforma ? encontrados.filter(f => estaPagado(f) !== pagados) : []
     const total = lista.reduce((s, f) => s + totalViaje(f), 0)
     const nombreOtros = pagados ? 'por cobrar' : 'ya pagados'
 
@@ -177,6 +218,40 @@ export default function ViajesList({ pagados }) {
                             </div>
                         </div>
                     )}
+                    {(proformas.length > 0 || borrada) && (
+                        <div role="group" aria-label="Filtrar por proforma" className="space-y-2">
+                            <p className="text-xs font-bold text-zinc-400 -mb-1">Proformas: escribe el número o toca una</p>
+                            <input type="text" enterKeyHint="search" autoComplete="off" value={escrita} aria-label="Número de proforma" placeholder="Número de proforma"
+                                onChange={e => { setEscrita(e.target.value); filtrar({ proforma: e.target.value }) }}
+                                className={inputCls} />
+                            <div className="flex flex-wrap gap-2 max-h-28 overflow-y-auto">
+                                <button type="button" onClick={() => elegirProforma('')} aria-pressed={!conProforma}
+                                    className={`h-11 px-4 rounded-lg border-2 text-sm font-bold ${conProforma ? 'border-zinc-700 text-zinc-300' : 'border-amber-500 text-amber-400'}`}>
+                                    Todas
+                                </button>
+                                {proformasDe(buscarViajes(porCobrar, { proforma: escrita })).map(p => {
+                                    const marcada = p.numero === elegida?.numero
+                                    return (
+                                        <button key={p.numero} type="button" onClick={() => elegirProforma(marcada ? '' : p.numero)} aria-pressed={marcada}
+                                            className={`h-11 px-3 max-w-full truncate rounded-lg border-2 text-sm font-bold ${marcada ? 'bg-amber-500 border-amber-500 text-zinc-950' : 'bg-zinc-800 border-zinc-600 text-zinc-200'}`}>
+                                            {p.numero} <span className="font-normal">({p.cantidad})</span>
+                                        </button>
+                                    )
+                                })}
+                            </div>
+                            {elegida && isAdmin && (
+                                <BorrarProforma key={elegida.numero} numero={elegida.numero} cantidad={elegida.cantidad}
+                                    ocultos={elegida.cantidad - lista.filter(v => mismaProforma(v.proforma, elegida.numero)).length}
+                                    onBorrar={() => { setBorrada(borrarProforma(elegida.numero)); elegirProforma('') }} />
+                            )}
+                            {borrada && !elegida && (
+                                <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-zinc-700 p-3">
+                                    <p className="text-sm text-zinc-300">Proforma {borrada[0].proforma} borrada de {viajesTxt(borrada.length)}.</p>
+                                    <button type="button" onClick={() => { devolverProforma(borrada); setBorrada(null) }} className="h-10 px-2 shrink-0 text-sm font-bold text-amber-400 underline">Deshacer</button>
+                                </div>
+                            )}
+                        </div>
+                    )}
                     <div className="grid grid-cols-2 gap-2">
                         {[['desde', 'Desde'], ['hasta', 'Hasta']].map(([campo, etiqueta]) => (
                             <label key={campo} className="min-w-0 text-xs font-bold text-zinc-400">{etiqueta}
@@ -185,8 +260,8 @@ export default function ViajesList({ pagados }) {
                             </label>
                         ))}
                     </div>
-                    {(conFechas || conPatentes) && (
-                        <button type="button" onClick={() => filtrar(SIN_FILTRO)} className="h-10 px-1 text-sm font-bold text-amber-400 underline">
+                    {(conFechas || conPatentes || conProforma) && (
+                        <button type="button" onClick={quitarFiltros} className="h-10 px-1 text-sm font-bold text-amber-400 underline">
                             Quitar filtros y ver todos
                         </button>
                     )}
@@ -195,14 +270,14 @@ export default function ViajesList({ pagados }) {
 
             {lista.length > 0 ? (
                 <div className="flex justify-between px-1 pb-1 text-sm">
-                    <span className="text-zinc-500">{lista.length} viaje{lista.length !== 1 ? 's' : ''}{filtrando ? ' con ese filtro' : ''}</span>
+                    <span className="text-zinc-500">{viajesTxt(lista.length)}{filtrando ? ' con ese filtro' : ''}</span>
                     {isAdmin && <span className="font-bold text-zinc-200">{pagados ? 'Cobrado' : 'Por cobrar'}: {fmt(total)}</span>}
                 </div>
             ) : (
                 <p className={`text-center text-sm text-zinc-500 ${otros.length ? 'py-3' : 'py-12'}`}>
                     {!filtrando ? (pagados ? 'Aún no hay viajes pagados.' : 'No hay viajes por cobrar.')
                         : otros.length ? `No está en los viajes ${pagados ? 'pagados' : 'por cobrar'}.`
-                            : texto ? `No encontré ningún viaje con "${texto}"${conFechas || conPatentes ? ' y esos filtros' : ''}.`
+                            : texto ? `No encontré ningún viaje con "${texto}"${conFechas || conPatentes || conProforma ? ' y esos filtros' : ''}.`
                                 : `No hay viajes ${pagados ? 'pagados' : 'por cobrar'} con esos filtros.`}
                 </p>
             )}

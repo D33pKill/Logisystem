@@ -10,7 +10,7 @@ import {
     auditLogInicial,
     USUARIOS
 } from '../data/mockData'
-import { montosDe, tarifaDe, estaPagado, totalViaje } from '../utils/viajes'
+import { montosDe, tarifaDe, estaPagado, mismaProforma, totalViaje } from '../utils/viajes'
 import { borrarTodasLasFotos } from '../utils/fotos'
 
 const AppContext = createContext()
@@ -292,6 +292,25 @@ export const AppProvider = ({ children }) => {
         logAction('Modificó viaje', `Folio ${previo.folio || id}${detalle.length ? ' - ' + detalle.join(', ') : ''}`)
     }
 
+    // Deja en blanco la proforma en todos los viajes por cobrar que la tienen; los pagados no se tocan.
+    // Devuelve lo borrado, por si hay que deshacer.
+    const borrarProforma = (numero) => {
+        const borradas = fletes
+            .filter(x => !x.is_deleted && !estaPagado(x) && mismaProforma(x.proforma, numero))
+            .map(x => ({ id: x.id, proforma: x.proforma }))
+        const ids = new Set(borradas.map(b => b.id))
+        setFletesState(prev => prev.map(x => ids.has(x.id) ? { ...x, proforma: '' } : x))
+        logAction('Borró proforma', `N° ${numero} en ${borradas.length} viaje${borradas.length !== 1 ? 's' : ''}`)
+        return borradas
+    }
+
+    // No pisa un número nuevo que se haya anotado entremedio
+    const devolverProforma = (borradas) => {
+        const numeros = new Map(borradas.map(b => [b.id, b.proforma]))
+        setFletesState(prev => prev.map(x => numeros.has(x.id) && !x.proforma ? { ...x, proforma: numeros.get(x.id) } : x))
+        logAction('Devolvió proforma borrada', `N° ${borradas[0].proforma}`)
+    }
+
     const marcarPago = (id, pagado) => {
         const f = fletes.find(x => x.id === id)
         setFletesState(prev => prev.map(x => x.id === id ? { ...x, pagado, fechaPago: pagado ? new Date().toISOString() : null } : x))
@@ -447,6 +466,8 @@ export const AppProvider = ({ children }) => {
         addFlete,
         updateFlete,
         editarFlete,
+        borrarProforma,
+        devolverProforma,
         marcarPago,
         deleteFlete,
 

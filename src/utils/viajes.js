@@ -26,12 +26,32 @@ export const tarifaDe = (data, previo, buscarTarifa) => {
     return (igual ? previo.tarifaCamion : null) ?? buscarTarifa(data.camionId, data.tipoOperacionId)
 }
 
+// Una proforma agrupa muchos viajes. Sólo se perdonan espacios y mayúsculas, porque con
+// esto se decide de qué viajes se borra el número. En blanco no es una proforma.
+const claveProforma = (p) => String(p ?? '').replace(/\s/g, '').toLowerCase()
+export const mismaProforma = (a, b) => claveProforma(a) !== '' && claveProforma(a) === claveProforma(b)
+
+// Proformas de una lista de viajes, con cuántos viajes tiene cada una.
+export const proformasDe = (viajes) => {
+    const grupos = new Map()
+    viajes.forEach(({ proforma }) => {
+        const clave = claveProforma(proforma)
+        if (!clave) return
+        const grupo = grupos.get(clave) || { numero: String(proforma).trim(), cantidad: 0 }
+        grupo.cantidad++
+        grupos.set(clave, grupo)
+    })
+    return [...grupos.values()]
+}
+
 // Búsqueda por ID de viaje (folio), proforma, factura o patente, dentro de un rango de fechas
-// y, si se eligieron, sólo de esas patentes.
+// y, si se eligieron, sólo de esas patentes o de esa proforma. Una proforma que existe tal cual
+// trae sólo sus viajes (la 12 no trae la 123); si no existe, sirve como parte del número.
 // Ignora espacios, guiones, puntos y mayúsculas. Lo que calza exacto va primero.
 const limpiar = (t) => String(t ?? '').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')
-export const buscarViajes = (viajes, { texto = '', desde = '', hasta = '', patentes = [] }) => {
+export const buscarViajes = (viajes, { texto = '', desde = '', hasta = '', patentes = [], proforma = '' }) => {
     const buscado = limpiar(texto)
+    const hayProforma = viajes.some(v => mismaProforma(v.proforma, proforma))
     // si las fechas vienen al revés, se dan vuelta
     const [inicio, fin] = desde && hasta && desde > hasta ? [hasta, desde] : [desde, hasta]
     const claves = (v) => [v.folio, v.proforma, v.factura, v.patente].map(limpiar)
@@ -39,6 +59,7 @@ export const buscarViajes = (viajes, { texto = '', desde = '', hasta = '', paten
     const lista = viajes.filter(v =>
         (!inicio || v.fecha >= inicio) && (!fin || v.fecha <= fin) &&
         (!patentes.length || patentes.includes(v.patente)) &&
+        (hayProforma ? mismaProforma(v.proforma, proforma) : limpiar(v.proforma).includes(limpiar(proforma))) &&
         (!buscado || claves(v).some(c => c.includes(buscado))))
     return buscado ? lista.sort((a, b) => exacto(b) - exacto(a)) : lista
 }
