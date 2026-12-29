@@ -20,6 +20,9 @@ export const montosDe = (data, previo) => {
     return { neto, iva: previo.iva ?? total - neto, total }
 }
 
+// Los camiones de otros dueños: se les paga por cada viaje
+export const esExterno = (camion) => camion?.tipo === 'subcontratado'
+
 // La tarifa queda fija al anotar el viaje; sólo se vuelve a buscar si cambia el camión o el tipo.
 export const tarifaDe = (data, previo, buscarTarifa) => {
     const igual = previo && previo.camionId === data.camionId && previo.tipoOperacionId === data.tipoOperacionId

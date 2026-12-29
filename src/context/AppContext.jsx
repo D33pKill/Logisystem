@@ -12,7 +12,7 @@ import {
 } from '../data/mockData'
 import { EJEMPLO, datosEjemplo } from '../data/ejemplo'
 import { montosDe, tarifaDe, estaPagado, mismaProforma, totalViaje } from '../utils/viajes'
-import { conTiposNuevos, pagosAlGuardar } from '../utils/gastos'
+import { aQuien, conTiposNuevos, pagosAlGuardar } from '../utils/gastos'
 import { borrarTodasLasFotos } from '../utils/fotos'
 
 const AppContext = createContext()
@@ -380,14 +380,17 @@ export const AppProvider = ({ children }) => {
         logAction('Actualizó gasto', `ID ${id}`)
     }
 
-    // Los pagos del chofer y del pioneta que se anotan junto con el viaje caen solos en gastos por pagar
+    // Los pagos del chofer, del pioneta o del camión externo que se anotan junto con el viaje caen solos en gastos por pagar
     const guardarPagosViaje = (viaje, montos) => {
-        const tipos = maestros.categoriasGasto.filter(c => c.pide === 'viaje')
+        const tipoDe = (rol) => {
+            const tipos = maestros.categoriasGasto.filter(c => c.pide === (rol === 'camion' ? 'camion' : 'viaje'))
+            return (tipos.find(c => !c.is_deleted) || tipos[0]).id
+        }
         const ahora = Date.now()
         const cambios = pagosAlGuardar(gastos, viaje, montos).map((g, i) => g.id ? g : {
             id: ahora + i,
             ...g,
-            categoriaId: (tipos.find(c => !c.is_deleted) || tipos[0]).id,
+            categoriaId: tipoDe(g.rol),
             referencia: '',
             orden: '',
             bancoId: null,
@@ -404,9 +407,9 @@ export const AppProvider = ({ children }) => {
         setGastosState(prev => [...nuevos, ...prev.map(x => porId.get(x.id) || x)])
         cambios.forEach(g => {
             const previo = gastos.find(x => x.id === g.id)
-            if (previo && !g.is_deleted && previo.monto === g.monto && previo.empleadoId === g.empleadoId) return
+            if (previo && !g.is_deleted && previo.monto === g.monto && aQuien(previo) === aQuien(g)) return
             logAction(g.is_deleted ? 'Quitó pago por viaje' : previo ? 'Modificó pago por viaje' : 'Registró pago por viaje',
-                `Viaje ${viaje.folio || viaje.id} - ${g.nombreEmpleado} - $${g.monto.toLocaleString('es-CL')}`)
+                `Viaje ${viaje.folio || viaje.id} - ${g.nombreEmpleado || g.patente} - $${g.monto.toLocaleString('es-CL')}`)
         })
         return cambios.filter(g => !g.is_deleted)
     }
@@ -415,8 +418,8 @@ export const AppProvider = ({ children }) => {
         const previo = gastos.find(x => x.id === id)
         if (!previo) return
         const cambios = datosGasto(data)
-        // Si se le cambia el viaje, el tipo o el trabajador, deja de ser el pago que se anotó junto con el viaje
-        const esOtro = (previo.idViaje || '') !== cambios.idViaje || previo.categoriaId !== cambios.categoriaId || previo.empleadoId !== cambios.empleadoId
+        // Si se le cambia el viaje, el tipo o a quién se le paga, deja de ser el pago que se anotó junto con el viaje
+        const esOtro = (previo.idViaje || '') !== cambios.idViaje || previo.categoriaId !== cambios.categoriaId || aQuien(previo) !== aQuien({ ...cambios, rol: previo.rol })
         if (previo.viajeId && esOtro) Object.assign(cambios, { viajeId: null, rol: null })
         setGastosState(prev => prev.map(x => x.id === id ? { ...x, ...cambios } : x))
         const tipo = nombreCategoria(previo.categoriaId)

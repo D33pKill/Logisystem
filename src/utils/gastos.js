@@ -3,12 +3,14 @@ import { estaPagado, filtrarLista, limpiar } from './viajes'
 // Tipos de gasto que piden algo más que el monto.
 // 'orden': número de referencia o de orden, y patente. 'trabajador': a quién se le paga y cuántos días.
 // 'viaje': a quién se le paga por un viaje. En los dos pagos la patente es opcional.
+// 'camion': el pago a un camión externo por un viaje; lo que importa es la patente.
 const TIPOS = [
     { id: 101, nombre: 'Pago diario', pide: 'trabajador' },
     { id: 102, nombre: 'Daños', pide: 'orden' },
     { id: 103, nombre: 'Indemnizaciones', pide: 'orden' },
     { id: 104, nombre: 'Atrasos por devoluciones', pide: 'orden' },
     { id: 105, nombre: 'Pago por viaje', pide: 'viaje' },
+    { id: 106, nombre: 'Pago a camión externo', pide: 'camion' },
 ]
 
 // Las categorías quedan guardadas en cada equipo: a las que ya existen se les suman estas.
@@ -20,7 +22,7 @@ export const conTiposNuevos = (categorias) => {
     return [...actuales, ...faltan.map(t => ({ ...t, is_deleted: false }))]
 }
 
-// Lo que un pago toma del viaje. rol: 'chofer' o 'pioneta'.
+// Lo que un pago toma del viaje. rol: 'chofer', 'pioneta' o 'camion' (externo).
 export const datosPago = (viaje, rol) => ({
     viajeId: viaje.id,
     rol,
@@ -28,24 +30,27 @@ export const datosPago = (viaje, rol) => ({
     camionId: viaje.camionId,
     patente: viaje.patente,
     idViaje: viaje.folio,
-    empleadoId: rol === 'chofer' ? viaje.empleadoId : viaje.pionetaId,
-    nombreEmpleado: rol === 'chofer' ? viaje.nombreEmpleado : viaje.nombrePioneta,
+    empleadoId: { chofer: viaje.empleadoId, pioneta: viaje.pionetaId }[rol] || null,
+    nombreEmpleado: { chofer: viaje.nombreEmpleado, pioneta: viaje.nombrePioneta }[rol] || null,
 })
 
+// A quién se le paga: al camión externo o al trabajador
+export const aQuien = (pago) => pago.rol === 'camion' ? pago.camionId : pago.empleadoId
+
 // Los pagos que se anotaron junto con el viaje para ese puesto: el que está por pagar
-// y el que ya se le pagó a ese mismo trabajador.
-export const pagosDelPuesto = (gastos, viajeId, rol, empleadoId) => {
+// y el que ya se le pagó a ese mismo trabajador o camión.
+export const pagosDelPuesto = (gastos, viajeId, rol, quien) => {
     const suyos = gastos.filter(g => !g.is_deleted && g.viajeId === viajeId && g.rol === rol)
-    return { porPagar: suyos.find(g => !estaPagado(g)), pagado: suyos.find(g => estaPagado(g) && g.empleadoId === empleadoId) }
+    return { porPagar: suyos.find(g => !estaPagado(g)), pagado: suyos.find(g => estaPagado(g) && aQuien(g) === quien) }
 }
 
-// Cómo quedan los gastos por pagar después de anotar o modificar un viaje. montos: { chofer, pioneta }
+// Cómo quedan los gastos por pagar después de anotar o modificar un viaje. montos: { chofer, pioneta, camion }
 // Devuelve sólo los que cambian: sin id son nuevos, y con is_deleted se quitan. Un pago ya hecho no se toca.
-export const pagosAlGuardar = (gastos, viaje, montos) => ['chofer', 'pioneta'].flatMap(rol => {
+export const pagosAlGuardar = (gastos, viaje, montos) => ['chofer', 'pioneta', 'camion'].flatMap(rol => {
     const datos = datosPago(viaje, rol)
-    const { porPagar, pagado } = pagosDelPuesto(gastos, viaje.id, rol, datos.empleadoId)
+    const { porPagar, pagado } = pagosDelPuesto(gastos, viaje.id, rol, aQuien(datos))
     const monto = Number(montos[rol])
-    if (datos.empleadoId && !pagado && monto > 0) return [{ ...porPagar, ...datos, monto }]
+    if (aQuien(datos) && !pagado && monto > 0) return [{ ...porPagar, ...datos, monto }]
     return porPagar ? [{ ...porPagar, is_deleted: true }] : []
 })
 

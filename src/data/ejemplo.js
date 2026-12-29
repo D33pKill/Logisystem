@@ -10,7 +10,7 @@ const creado = { is_deleted: false, creadoPor: 'Ejemplo', creadoEn: new Date().t
 
 const camiones = [
     [1, 'ABCD-12', 'Volvo FH'], [2, 'WXYZ-98', 'Scania R500'], [3, 'KXPL-21', 'Mercedes Actros'], [4, 'RTPL-40', 'Volvo FM'],
-].map(([id, patente, modelo]) => ({ id, patente, modelo, tipo: 'propio', proveedor: null, is_deleted: false }))
+].map(([id, patente, modelo]) => ({ id, patente, modelo, tipo: id === 4 ? 'subcontratado' : 'propio', proveedor: null, is_deleted: false }))
 
 const empleados = [
     [1, 'Pedro González', '12.345.678-9', 'Chofer'], [2, 'Juan Pérez', '13.456.789-0', 'Chofer'], [3, 'Marcela Soto', '14.567.890-1', 'Chofer'],
@@ -85,9 +85,9 @@ const gastos = [
 // Pagos anotados junto con el viaje: [ID de viaje, puesto, monto, pagado]
 const pagos = [
     ['70117', 'chofer', 40000, false], ['70117', 'pioneta', 25000, false], ['70116', 'chofer', 45000, false],
-    ['70113', 'chofer', 45000, true], ['70112', 'pioneta', 25000, true],
+    ['70113', 'camion', 160000, false], ['70112', 'pioneta', 25000, true], ['70109', 'camion', 160000, true],
 ].map(([folio, rol, monto, pagado], i) => ({
-    id: 2101 + i, ...datosPago(fletes.find(f => f.folio === folio), rol), categoriaId: 105, orden: '', referencia: '', bancoId: pagado ? 1 : null,
+    id: 2101 + i, ...datosPago(fletes.find(f => f.folio === folio), rol), categoriaId: rol === 'camion' ? 106 : 105, orden: '', referencia: '', bancoId: pagado ? 1 : null,
     monto, descripcion: '', numFotos: 0, pagado, fechaPago: pagado ? creado.creadoEn : null, ...creado,
 }))
 

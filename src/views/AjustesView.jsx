@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useApp } from '../context/AppContext'
+import { esExterno } from '../utils/viajes'
 import { Plus, Trash2, Truck, Settings, Tag, CreditCard, ChevronDown, ChevronUp, Lock, DollarSign, Check, X, AlertTriangle, RotateCcw } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -72,7 +73,7 @@ function SeccionMaestro({ titulo, icono: Icon, color, items, seccion, onAdd, onD
 
 // ─── Panel Flota ──────────────────────────────────────────────────────────────
 function PanelFlota() {
-    const { camiones, addCamion, deleteCamion, tarifas, upsertTarifa, maestros, getTarifaValor } = useApp()
+    const { camiones, addCamion, updateCamion, deleteCamion, tarifas, upsertTarifa, maestros, getTarifaValor } = useApp()
     const activos = camiones.filter(c => !c.is_deleted)
     const tiposOp = maestros.tiposOperacion.filter(t => !t.is_deleted)
     const [nuevoCamion, setNuevoCamion] = useState({ patente: '', modelo: '', tipo: 'propio' })
@@ -117,7 +118,7 @@ function PanelFlota() {
                     <select value={nuevoCamion.tipo} onChange={e => setNuevoCamion(p => ({ ...p, tipo: e.target.value }))}
                         className="w-full h-11 px-4 bg-zinc-800/60 border border-zinc-700 rounded-xl text-zinc-200 focus:outline-none focus:border-amber-500 text-sm appearance-none">
                         <option value="propio">Propio</option>
-                        <option value="subcontratado">Subcontratado</option>
+                        <option value="subcontratado">Externo</option>
                     </select>
                     <button onClick={handleAddCamion}
                         className="w-full h-11 bg-amber-500 hover:bg-amber-400 text-white rounded-xl font-bold text-sm transition-all">
@@ -140,7 +141,19 @@ function PanelFlota() {
                             </div>
                             <div>
                                 <p className="font-bold text-zinc-200">{camion.patente}</p>
-                                <p className="text-xs text-zinc-500">{camion.modelo} · {camion.tipo === 'propio' ? 'Propio' : 'Subcontratado'}</p>
+                                <p className="text-xs text-zinc-500">{camion.modelo}</p>
+                                <div role="group" aria-label={`¿${camion.patente} es propio o externo?`} className="mt-2 flex gap-1">
+                                    {[['propio', 'Propio'], ['subcontratado', 'Externo']].map(([tipo, texto]) => {
+                                        const elegido = esExterno(camion) === (tipo === 'subcontratado')
+                                        return (
+                                            <button key={tipo} type="button" aria-pressed={elegido}
+                                                onClick={() => { if (!elegido) { updateCamion(camion.id, { tipo }); toast.success(`${camion.patente} quedó como ${texto.toLowerCase()}`) } }}
+                                                className={`h-9 px-3 rounded-lg border text-xs font-bold ${elegido ? 'border-amber-500 text-amber-400' : 'border-zinc-700 text-zinc-500'}`}>
+                                                {texto}
+                                            </button>
+                                        )
+                                    })}
+                                </div>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
