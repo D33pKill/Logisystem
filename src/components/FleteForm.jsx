@@ -199,6 +199,7 @@ export default function FleteForm({ viaje, onListo, onCancelar }) {
                     <OpcionesTrabajador lista={choferes} grupos={[['Choferes', CARGOS_CHOFER]]} />
                 </select>
                 {pagoDe('chofer', form.empleadoId, 'Pago para el chofer')}
+                {externo && form.empleadoId && <p className="mt-2 text-xs text-zinc-500">El camión es externo: se le paga al dueño y este viaje no se le suma al chofer.</p>}
             </div>
 
             {/* Pioneta Asignado: no puede ser el mismo chofer */}

@@ -23,6 +23,19 @@ export const montosDe = (data, previo) => {
 // Los camiones de otros dueños: se les paga por cada viaje
 export const esExterno = (camion) => camion?.tipo === 'subcontratado'
 
+// Los viajes de un mes ('AAAA-MM') de un trabajador, como chofer o como pioneta.
+// En un camión externo se le paga sólo al dueño, así que esos viajes van aparte y no se le suman al trabajador.
+export const viajesDelTrabajador = (viajes, camiones, empleadoId, mes) => {
+    const externos = new Set(camiones.filter(esExterno).map(c => c.id))
+    const suyos = viajes.filter(v => !v.is_deleted && v.fecha?.startsWith(mes) && [v.empleadoId, v.pionetaId].includes(empleadoId))
+    const propios = suyos.filter(v => !externos.has(v.camionId))
+    return {
+        chofer: propios.filter(v => v.empleadoId === empleadoId),
+        pioneta: propios.filter(v => v.pionetaId === empleadoId),
+        externos: suyos.filter(v => externos.has(v.camionId)),
+    }
+}
+
 // La tarifa queda fija al anotar el viaje; sólo se vuelve a buscar si cambia el camión o el tipo.
 export const tarifaDe = (data, previo, buscarTarifa) => {
     const igual = previo && previo.camionId === data.camionId && previo.tipoOperacionId === data.tipoOperacionId

@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext'
 import Detalle from '../components/Detalle'
 import { fechaHoy } from '../utils/fecha'
 import { pagosDelMes } from '../utils/gastos'
+import { viajesDelTrabajador } from '../utils/viajes'
 import { generarLiquidacionPDF } from '../utils/liquidacionPDF'
 import {
     Users, Plus, Pencil, Trash2, X, CheckCircle, User, Phone,
@@ -141,7 +142,7 @@ function ModalTrabajador({ trabajador, onSave, onClose }) {
 // DRAWER / BOTTOM SHEET DE DETALLE
 // ──────────────────────────────────────────────────────────────────────────────
 function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
-    const { fletes, abonos, maestros, getMesActual } = useApp()
+    const { fletes, camiones, abonos, maestros, getMesActual } = useApp()
     const [tab, setTab] = useState('info')  // 'info' | 'contrato'
     const [editing, setEditing] = useState(false)
     const [form, setForm] = useState({
@@ -175,10 +176,8 @@ function DetalleTrabajador({ empleado, onClose, isAdmin, onUpdate }) {
     const estado = ESTADO_CONFIG[empleado.estado] || ESTADO_CONFIG.disponible
     const mesActual = getMesActual()
 
-    // Fletes del mes para este empleado (filtrados por empleadoId)
-    const fletesDelMes = fletes.filter(f =>
-        !f.is_deleted && f.fecha?.startsWith(mesActual) && f.empleadoId === empleado.id
-    )
+    // Fletes del mes para este empleado, sin los de camiones externos
+    const fletesDelMes = viajesDelTrabajador(fletes, camiones, empleado.id, mesActual).chofer
     const abonosDelMes = abonos.filter(a =>
         !a.is_deleted && a.empleadoId === empleado.id && a.mes === mesActual
     )
@@ -495,7 +494,7 @@ function CardTrabajador({ emp, onOpen, onEdit, onDelete, isAdmin }) {
 // Panel Liquidaciones
 // ──────────────────────────────────────────────────────────────────────────────
 function PanelLiquidaciones() {
-    const { empleados, abonos, fletes, gastos, maestros, addAbono, deleteAbono, isAdmin, getMesActual } = useApp()
+    const { empleados, camiones, abonos, fletes, gastos, maestros, addAbono, deleteAbono, isAdmin, getMesActual } = useApp()
     const activos = empleados.filter(e => !e.is_deleted)
     const mesActual = getMesActual()
     const [expanded, setExpanded] = useState(null)
@@ -504,8 +503,9 @@ function PanelLiquidaciones() {
 
     const abonosDe = (empId) => abonos.filter(a => a.empleadoId === empId && a.mes === mesActual && !a.is_deleted)
     const totalAbonos = (empId) => abonosDe(empId).reduce((s, a) => s + a.monto, 0)
-    const fletesDelMes = (empId) => fletes.filter(f => !f.is_deleted && f.fecha?.startsWith(mesActual) && f.empleadoId === empId)
-    const viajesComoPioneta = (empId) => fletes.filter(f => !f.is_deleted && f.fecha?.startsWith(mesActual) && f.pionetaId === empId).length
+    const viajesDe = (empId) => viajesDelTrabajador(fletes, camiones, empId, mesActual)
+    const fletesDelMes = (empId) => viajesDe(empId).chofer
+    const viajesComoPioneta = (empId) => viajesDe(empId).pioneta.length
     const totalFletesDe = (empId) => fletesDelMes(empId).reduce((s, f) => s + (f.montoCliente || 0), 0)
 
     const handlePDF = (emp) => {
@@ -538,6 +538,7 @@ function PanelLiquidaciones() {
             {activos.map(emp => {
                 const lista = abonosDe(emp.id)
                 const pagos = pagosDelMes(gastos, maestros.categoriasGasto, emp.id, mesActual)
+                const enExternos = viajesDe(emp.id).externos.length
                 const isOpen = expanded === emp.id
                 return (
                     <div key={emp.id} className="glass-dark rounded-2xl border border-dark-border overflow-hidden">
@@ -551,6 +552,7 @@ function PanelLiquidaciones() {
                                     {viajesComoPioneta(emp.id) > 0 && (
                                         <p className="text-xs text-zinc-500">{viajesComoPioneta(emp.id)} viaje{viajesComoPioneta(emp.id) !== 1 ? 's' : ''} como pioneta</p>
                                     )}
+                                    {enExternos > 0 && <p className="text-xs text-zinc-500">{enExternos} en camión externo</p>}
                                     {pagos.dias > 0 && <p className="text-xs text-zinc-500">{pagos.dias} día{pagos.dias !== 1 ? 's' : ''} con pago diario</p>}
                                     {pagos.viajes > 0 && <p className="text-xs text-zinc-500">{pagos.viajes} viaje{pagos.viajes !== 1 ? 's' : ''} con pago</p>}
                                 </div>
@@ -572,6 +574,11 @@ function PanelLiquidaciones() {
                                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }}
                                     className="border-t border-dark-border">
                                     <div className="p-4 space-y-3 bg-zinc-900/40">
+                                        {enExternos > 0 && (
+                                            <p className="text-sm text-zinc-400">
+                                                {enExternos === 1 ? 'El viaje en camión externo no se suma' : 'Los viajes en camión externo no se suman'}: se le paga{enExternos !== 1 ? 'n' : ''} al dueño del camión.
+                                            </p>
+                                        )}
                                         {isAdmin && pagos.dias + pagos.viajes > 0 && (
                                             <div>
                                                 <p className="text-sm font-bold text-zinc-200 mb-2">Pagos de este mes</p>

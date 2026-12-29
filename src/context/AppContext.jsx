@@ -11,7 +11,7 @@ import {
     USUARIOS
 } from '../data/mockData'
 import { EJEMPLO, datosEjemplo } from '../data/ejemplo'
-import { montosDe, tarifaDe, estaPagado, mismaProforma, totalViaje } from '../utils/viajes'
+import { montosDe, tarifaDe, estaPagado, mismaProforma, totalViaje, viajesDelTrabajador } from '../utils/viajes'
 import { aQuien, conTiposNuevos, pagosAlGuardar } from '../utils/gastos'
 import { borrarTodasLasFotos } from '../utils/fotos'
 
@@ -495,9 +495,7 @@ export const AppProvider = ({ children }) => {
 
     // ─── LIQUIDACIÓN ───────────────────────────────────────────────────────────
     const getLiquidacionEmpleado = (empleadoId, mes) => {
-        const fletesEmp = fletes.filter(
-            f => f.empleadoId === empleadoId && f.fecha?.startsWith(mes) && !f.is_deleted
-        )
+        const fletesEmp = viajesDelTrabajador(fletes, camiones, empleadoId, mes).chofer
         const abonosEmp = abonos.filter(
             a => a.empleadoId === empleadoId && a.mes === mes && !a.is_deleted
         )
