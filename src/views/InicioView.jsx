@@ -97,7 +97,7 @@ export default function InicioView({ onNavigate }) {
                             const esViaje = item._tipo === 'flete'
                             const debe = !estaPagado(item)
                             return (
-                                <li key={item.id}>
+                                <li key={item._tipo + item.id}>
                                     <button type="button" onClick={() => onNavigate?.('operaciones', esViaje
                                         ? { seccion: debe ? 'porCobrar' : 'viajes', abrir: item.id }
                                         : { tab: 'gasto', seccion: debe ? 'porPagar' : 'gastos', abrir: item.id })}

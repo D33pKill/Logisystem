@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useApp } from '../context/AppContext'
 import Detalle from '../components/Detalle'
 import { fechaHoy } from '../utils/fecha'
-import { pagoDiarioDelMes } from '../utils/gastos'
+import { pagosDelMes } from '../utils/gastos'
 import { generarLiquidacionPDF } from '../utils/liquidacionPDF'
 import {
     Users, Plus, Pencil, Trash2, X, CheckCircle, User, Phone,
@@ -537,7 +537,7 @@ function PanelLiquidaciones() {
             {activos.length === 0 && <div className="text-center py-10 text-zinc-600 text-sm">Sin trabajadores.</div>}
             {activos.map(emp => {
                 const lista = abonosDe(emp.id)
-                const diario = pagoDiarioDelMes(gastos, maestros.categoriasGasto, emp.id, mesActual)
+                const pagos = pagosDelMes(gastos, maestros.categoriasGasto, emp.id, mesActual)
                 const isOpen = expanded === emp.id
                 return (
                     <div key={emp.id} className="glass-dark rounded-2xl border border-dark-border overflow-hidden">
@@ -551,7 +551,8 @@ function PanelLiquidaciones() {
                                     {viajesComoPioneta(emp.id) > 0 && (
                                         <p className="text-xs text-zinc-500">{viajesComoPioneta(emp.id)} viaje{viajesComoPioneta(emp.id) !== 1 ? 's' : ''} como pioneta</p>
                                     )}
-                                    {diario.dias > 0 && <p className="text-xs text-zinc-500">{diario.dias} día{diario.dias !== 1 ? 's' : ''} con pago diario</p>}
+                                    {pagos.dias > 0 && <p className="text-xs text-zinc-500">{pagos.dias} día{pagos.dias !== 1 ? 's' : ''} con pago diario</p>}
+                                    {pagos.viajes > 0 && <p className="text-xs text-zinc-500">{pagos.viajes} viaje{pagos.viajes !== 1 ? 's' : ''} con pago</p>}
                                 </div>
                             </div>
                             <div className="flex items-center gap-3">
@@ -571,13 +572,14 @@ function PanelLiquidaciones() {
                                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }}
                                     className="border-t border-dark-border">
                                     <div className="p-4 space-y-3 bg-zinc-900/40">
-                                        {isAdmin && diario.dias > 0 && (
+                                        {isAdmin && pagos.dias + pagos.viajes > 0 && (
                                             <div>
-                                                <p className="text-sm font-bold text-zinc-200 mb-2">Pago diario de este mes</p>
+                                                <p className="text-sm font-bold text-zinc-200 mb-2">Pagos de este mes</p>
                                                 <Detalle filas={[
-                                                    ['Días trabajados', diario.dias],
-                                                    ['Ya pagado', fmt(diario.pagado)],
-                                                    ['Por pagar', fmt(diario.porPagar)],
+                                                    ['Días con pago diario', pagos.dias > 0 && pagos.dias],
+                                                    ['Viajes con pago', pagos.viajes > 0 && pagos.viajes],
+                                                    ['Ya pagado', fmt(pagos.pagado)],
+                                                    ['Por pagar', fmt(pagos.porPagar)],
                                                 ]} />
                                                 <p className="mt-2 text-xs text-zinc-500">Es sólo un aviso: no está restado del líquido.</p>
                                             </div>

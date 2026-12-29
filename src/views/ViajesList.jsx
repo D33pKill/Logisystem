@@ -14,7 +14,7 @@ import { gastosDelViaje } from '../utils/gastos'
 
 const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`
 
-// Daños, multas y otros gastos anotados con el ID de este viaje
+// Pagos del chofer y del pioneta, daños y otros gastos de este viaje
 function GastosDelViaje({ gastos, categorias, conMontos }) {
     if (!gastos.length) return null
     return (
@@ -22,7 +22,7 @@ function GastosDelViaje({ gastos, categorias, conMontos }) {
             <p className="text-xs font-bold text-zinc-300 mb-1">Gastos de este viaje</p>
             {gastos.map(g => (
                 <p key={g.id} className="flex justify-between gap-3 text-sm text-zinc-400">
-                    <span className="min-w-0">{categorias.find(c => c.id === g.categoriaId)?.nombre || 'Gasto'}{estaPagado(g) ? '' : ', por pagar'}</span>
+                    <span className="min-w-0">{categorias.find(c => c.id === g.categoriaId)?.nombre || 'Gasto'}{g.nombreEmpleado ? ` · ${g.nombreEmpleado}` : ''}{estaPagado(g) ? ', pagado' : ', por pagar'}</span>
                     {conMontos && <span className="font-bold text-rose-400">{fmt(g.monto)}</span>}
                 </p>
             ))}

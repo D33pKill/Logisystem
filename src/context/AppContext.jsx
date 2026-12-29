@@ -12,7 +12,7 @@ import {
 } from '../data/mockData'
 import { EJEMPLO, datosEjemplo } from '../data/ejemplo'
 import { montosDe, tarifaDe, estaPagado, mismaProforma, totalViaje } from '../utils/viajes'
-import { conTiposNuevos } from '../utils/gastos'
+import { conTiposNuevos, pagosAlGuardar } from '../utils/gastos'
 import { borrarTodasLasFotos } from '../utils/fotos'
 
 const AppContext = createContext()
@@ -131,7 +131,7 @@ export const AppProvider = ({ children }) => {
     // ─── Helpers ───────────────────────────────────────────────────────────────
     const logAction = useCallback((action, detail = '') => {
         const entry = {
-            id: Date.now(),
+            id: Date.now() + Math.random(), // un viaje y sus pagos se registran en el mismo instante
             timestamp: new Date().toISOString(),
             user: currentUser?.nombre || 'Sistema',
             role: currentUser?.role || 'desconocido',
@@ -302,6 +302,7 @@ export const AppProvider = ({ children }) => {
         const detalle = detalleCambios({ ...previo, montoTotal: totalViaje(previo) }, cambios,
             { fecha: 'fecha', patente: 'patente', nombreEmpleado: 'chofer', nombrePioneta: 'pioneta', folio: 'ID', proforma: 'proforma', factura: 'factura', montoTotal: 'total', descripcion: 'notas' })
         logAction('Modificó viaje', `Folio ${previo.folio || id}${detalle ? ' - ' + detalle : ''}`)
+        return { ...previo, ...cambios }
     }
 
     // Deja en blanco la proforma en todos los viajes por cobrar que la tienen; los pagados no se tocan.
@@ -379,10 +380,44 @@ export const AppProvider = ({ children }) => {
         logAction('Actualizó gasto', `ID ${id}`)
     }
 
+    // Los pagos del chofer y del pioneta que se anotan junto con el viaje caen solos en gastos por pagar
+    const guardarPagosViaje = (viaje, montos) => {
+        const tipos = maestros.categoriasGasto.filter(c => c.pide === 'viaje')
+        const ahora = Date.now()
+        const cambios = pagosAlGuardar(gastos, viaje, montos).map((g, i) => g.id ? g : {
+            id: ahora + i,
+            ...g,
+            categoriaId: (tipos.find(c => !c.is_deleted) || tipos[0]).id,
+            referencia: '',
+            orden: '',
+            bancoId: null,
+            descripcion: '',
+            numFotos: 0,
+            pagado: false,
+            fechaPago: null,
+            is_deleted: false,
+            creadoPor: currentUser?.nombre || 'Sistema',
+            creadoEn: new Date(ahora).toISOString()
+        })
+        const porId = new Map(cambios.map(g => [g.id, g]))
+        const nuevos = cambios.filter(g => !gastos.some(x => x.id === g.id))
+        setGastosState(prev => [...nuevos, ...prev.map(x => porId.get(x.id) || x)])
+        cambios.forEach(g => {
+            const previo = gastos.find(x => x.id === g.id)
+            if (previo && !g.is_deleted && previo.monto === g.monto && previo.empleadoId === g.empleadoId) return
+            logAction(g.is_deleted ? 'Quitó pago por viaje' : previo ? 'Modificó pago por viaje' : 'Registró pago por viaje',
+                `Viaje ${viaje.folio || viaje.id} - ${g.nombreEmpleado} - $${g.monto.toLocaleString('es-CL')}`)
+        })
+        return cambios.filter(g => !g.is_deleted)
+    }
+
     const editarGasto = (id, data) => {
         const previo = gastos.find(x => x.id === id)
         if (!previo) return
         const cambios = datosGasto(data)
+        // Si se le cambia el viaje, el tipo o el trabajador, deja de ser el pago que se anotó junto con el viaje
+        const esOtro = (previo.idViaje || '') !== cambios.idViaje || previo.categoriaId !== cambios.categoriaId || previo.empleadoId !== cambios.empleadoId
+        if (previo.viajeId && esOtro) Object.assign(cambios, { viajeId: null, rol: null })
         setGastosState(prev => prev.map(x => x.id === id ? { ...x, ...cambios } : x))
         const tipo = nombreCategoria(previo.categoriaId)
         const detalle = detalleCambios({ ...previo, tipo }, { ...cambios, tipo: nombreCategoria(cambios.categoriaId) },
@@ -527,6 +562,7 @@ export const AppProvider = ({ children }) => {
         addGasto,
         updateGasto,
         editarGasto,
+        guardarPagosViaje,
         marcarGastoPagado,
         deleteGasto,
 

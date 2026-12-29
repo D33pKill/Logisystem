@@ -8,6 +8,7 @@ import OpcionesTrabajador, { CARGOS_CHOFER, CARGOS_PIONETA } from './OpcionesTra
 import { montosDe, tarifaDe } from '../utils/viajes'
 import { guardarFotos } from '../utils/fotos'
 import { fechaHoy } from '../utils/fecha'
+import { pagosDelPuesto } from '../utils/gastos'
 
 const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`
 
@@ -29,9 +30,25 @@ const formDe = (viaje) => Object.fromEntries(
     Object.entries(formVacio()).map(([k, vacio]) => [k, viaje[k] ?? (k === 'fecha' ? '' : vacio)])
 )
 
+// Cuánto se le paga al chofer o al pioneta por el viaje. pagado: el pago ya hecho, que aquí no se cambia.
+function PagoTrabajador({ rol, monto, pagado, onChange }) {
+    if (pagado) return <p className="mt-2 text-sm text-emerald-400">Ya le pagaste {fmt(pagado.monto)} por este viaje.</p>
+    return (
+        <div className="mt-3 pl-3 border-l-2 border-amber-500">
+            <label htmlFor={`pago-${rol}`} className="block text-sm font-bold text-zinc-300 mb-2">Pago para el {rol} <span className="text-zinc-600 font-normal">(opcional)</span></label>
+            <div className="relative">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-bold text-lg">$</span>
+                <input id={`pago-${rol}`} type="number" inputMode="numeric" min="0" value={monto} onChange={e => onChange(e.target.value)} placeholder="0"
+                    className="w-full h-14 pl-8 pr-4 bg-zinc-800/60 border-2 border-zinc-700 rounded-xl text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-amber-500 transition-all text-base" />
+            </div>
+            <p className="mt-2 text-xs text-zinc-500">Pasa automáticamente a gastos por pagar.</p>
+        </div>
+    )
+}
+
 // Sin viaje: anota uno nuevo. Con viaje: lo modifica y avisa con onListo / onCancelar.
 export default function FleteForm({ viaje, onListo, onCancelar }) {
-    const { camiones, maestros, empleados, addFlete, updateFlete, editarFlete, isAdmin, getTarifaValor } = useApp()
+    const { camiones, maestros, empleados, gastos, addFlete, updateFlete, editarFlete, guardarPagosViaje, isAdmin, getTarifaValor } = useApp()
     // lo eliminado no se ofrece, salvo que sea lo que ya tiene el viaje
     const disponibles = (lista, actual) => lista.filter(x => !x.is_deleted || (viaje && x.id === actual))
     const camionesActivos = disponibles(camiones, viaje?.camionId)
@@ -40,7 +57,12 @@ export default function FleteForm({ viaje, onListo, onCancelar }) {
     const pionetas = disponibles(empleados, viaje?.pionetaId)
 
     const [form, setForm] = useState(() => viaje ? formDe(viaje) : formVacio())
-    const [saved, setSaved] = useState(false)
+    const pagosDe = (rol, empleadoId) => viaje && empleadoId ? pagosDelPuesto(gastos, viaje.id, rol, Number(empleadoId)) : {}
+    const [pagos, setPagos] = useState(() => ({
+        chofer: pagosDe('chofer', viaje?.empleadoId).porPagar?.monto ?? '',
+        pioneta: pagosDe('pioneta', viaje?.pionetaId).porPagar?.monto ?? '',
+    }))
+    const [saved, setSaved] = useState(null) // qué se guardó, mientras se muestra el aviso
     const [fotos, setFotos] = useState([])
 
     const set = (k, v) => setForm(prev => ({ ...prev, [k]: v }))
@@ -71,20 +93,21 @@ export default function FleteForm({ viaje, onListo, onCancelar }) {
             pionetaId: form.pionetaId ? Number(form.pionetaId) : null,
         }
         if (viaje) {
-            editarFlete(viaje.id, datos)
+            guardarPagosViaje(editarFlete(viaje.id, datos), pagos)
             toast.success('Viaje modificado')
             onListo?.(datos)
             return
         }
         const nuevo = addFlete(datos)
+        const conPagos = guardarPagosViaje(nuevo, pagos).length
         if (fotos.length) {
             guardarFotos(nuevo.id, fotos)
                 .then(() => updateFlete(nuevo.id, { numFotos: fotos.length }))
                 .catch(() => toast.error('El viaje se guardó, pero las fotos no'))
         }
         toast.success('Viaje anotado en por cobrar')
-        setSaved(true)
-        setTimeout(() => { setSaved(false); setFotos([]); setForm(formVacio()) }, 2000)
+        setSaved(`Quedó en viajes por cobrar.${conPagos ? ` ${conPagos === 1 ? 'El pago quedó' : 'Los 2 pagos quedaron'} en gastos por pagar.` : ''}`)
+        setTimeout(() => { setSaved(null); setFotos([]); setPagos({ chofer: '', pioneta: '' }); setForm(formVacio()) }, 2000)
     }
 
     if (saved) {
@@ -94,7 +117,7 @@ export default function FleteForm({ viaje, onListo, onCancelar }) {
                     <CheckCircle className="w-10 h-10 text-emerald-400" />
                 </div>
                 <h3 className="text-xl font-bold text-zinc-200 mb-1">¡Viaje Guardado!</h3>
-                <p className="text-zinc-500 text-sm">Quedó en viajes por cobrar.</p>
+                <p className="text-zinc-500 text-sm">{saved}</p>
             </motion.div>
         )
     }
@@ -155,6 +178,7 @@ export default function FleteForm({ viaje, onListo, onCancelar }) {
                     <option value="">— Sin chofer asignado —</option>
                     <OpcionesTrabajador lista={choferes} grupos={[['Choferes', CARGOS_CHOFER]]} />
                 </select>
+                {form.empleadoId && <PagoTrabajador rol="chofer" monto={pagos.chofer} pagado={pagosDe('chofer', form.empleadoId).pagado} onChange={v => setPagos(p => ({ ...p, chofer: v }))} />}
             </div>
 
             {/* Pioneta Asignado: no puede ser el mismo chofer */}
@@ -165,6 +189,7 @@ export default function FleteForm({ viaje, onListo, onCancelar }) {
                     <option value="">— Sin pioneta asignado —</option>
                     <OpcionesTrabajador lista={pionetas.filter(e => String(e.id) !== String(form.empleadoId))} grupos={[['Pionetas', CARGOS_PIONETA]]} />
                 </select>
+                {form.pionetaId && <PagoTrabajador rol="pioneta" monto={pagos.pioneta} pagado={pagosDe('pioneta', form.pionetaId).pagado} onChange={v => setPagos(p => ({ ...p, pioneta: v }))} />}
                 {!pionetas.some(e => CARGOS_PIONETA.includes(e.cargo)) && (
                     <p className="mt-2 text-xs text-zinc-500">Para agregar uno nuevo: entra a Personal, toca Agregar y elige el cargo Pioneta.</p>
                 )}

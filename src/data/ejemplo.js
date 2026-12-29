@@ -1,4 +1,5 @@
 import { fechaHoy } from '../utils/fecha'
+import { datosPago } from '../utils/gastos'
 
 // Con "?ejemplo" en la dirección la app abre con datos inventados. Se guardan aparte
 // (otras claves y otra base de fotos), así que nunca se mezclan con los reales.
@@ -81,9 +82,18 @@ const gastos = [
     empleadoId, nombreEmpleado: nombre(empleadoId), idViaje, orden, referencia, bancoId, ...montoDe(monto), descripcion, numFotos: 0, pagado, fechaPago: pagado ? creado.creadoEn : null, ...creado,
 }))
 
+// Pagos anotados junto con el viaje: [ID de viaje, puesto, monto, pagado]
+const pagos = [
+    ['70117', 'chofer', 40000, false], ['70117', 'pioneta', 25000, false], ['70116', 'chofer', 45000, false],
+    ['70113', 'chofer', 45000, true], ['70112', 'pioneta', 25000, true],
+].map(([folio, rol, monto, pagado], i) => ({
+    id: 2101 + i, ...datosPago(fletes.find(f => f.folio === folio), rol), categoriaId: 105, orden: '', referencia: '', bancoId: pagado ? 1 : null,
+    monto, descripcion: '', numFotos: 0, pagado, fechaPago: pagado ? creado.creadoEn : null, ...creado,
+}))
+
 const abonos = [[1, 60000], [2, 40000], [4, 30000]].map(([empleadoId, monto], i) => {
     const fecha = hace(12)
     return { id: 3001 + i, empleadoId, nombreEmpleado: nombre(empleadoId), monto, fecha, descripcion: 'Adelanto', mes: fecha.slice(0, 7), ...creado }
 })
 
-export const datosEjemplo = { camiones, empleados, fletes, gastos, abonos }
+export const datosEjemplo = { camiones, empleados, fletes, gastos: [...gastos, ...pagos], abonos }

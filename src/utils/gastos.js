@@ -1,12 +1,14 @@
 import { estaPagado, filtrarLista, limpiar } from './viajes'
 
 // Tipos de gasto que piden algo más que el monto.
-// 'orden': número de referencia o de orden, y patente. 'trabajador': a quién se le paga; la patente es opcional.
+// 'orden': número de referencia o de orden, y patente. 'trabajador': a quién se le paga y cuántos días.
+// 'viaje': a quién se le paga por un viaje. En los dos pagos la patente es opcional.
 const TIPOS = [
     { id: 101, nombre: 'Pago diario', pide: 'trabajador' },
     { id: 102, nombre: 'Daños', pide: 'orden' },
     { id: 103, nombre: 'Indemnizaciones', pide: 'orden' },
     { id: 104, nombre: 'Atrasos por devoluciones', pide: 'orden' },
+    { id: 105, nombre: 'Pago por viaje', pide: 'viaje' },
 ]
 
 // Las categorías quedan guardadas en cada equipo: a las que ya existen se les suman estas.
@@ -18,26 +20,58 @@ export const conTiposNuevos = (categorias) => {
     return [...actuales, ...faltan.map(t => ({ ...t, is_deleted: false }))]
 }
 
-// Pago diario de un trabajador en un mes ('AAAA-MM'): días, lo ya pagado y lo que queda por pagar.
-// Los anotados antes de que existieran los días cuentan como uno.
-export const pagoDiarioDelMes = (gastos, categorias, empleadoId, mes) => {
-    const tipos = categorias.filter(c => c.pide === 'trabajador').map(c => c.id)
-    const suyos = gastos.filter(g => !g.is_deleted && g.empleadoId === empleadoId && tipos.includes(g.categoriaId) && g.fecha?.startsWith(mes))
+// Lo que un pago toma del viaje. rol: 'chofer' o 'pioneta'.
+export const datosPago = (viaje, rol) => ({
+    viajeId: viaje.id,
+    rol,
+    fecha: viaje.fecha,
+    camionId: viaje.camionId,
+    patente: viaje.patente,
+    idViaje: viaje.folio,
+    empleadoId: rol === 'chofer' ? viaje.empleadoId : viaje.pionetaId,
+    nombreEmpleado: rol === 'chofer' ? viaje.nombreEmpleado : viaje.nombrePioneta,
+})
+
+// Los pagos que se anotaron junto con el viaje para ese puesto: el que está por pagar
+// y el que ya se le pagó a ese mismo trabajador.
+export const pagosDelPuesto = (gastos, viajeId, rol, empleadoId) => {
+    const suyos = gastos.filter(g => !g.is_deleted && g.viajeId === viajeId && g.rol === rol)
+    return { porPagar: suyos.find(g => !estaPagado(g)), pagado: suyos.find(g => estaPagado(g) && g.empleadoId === empleadoId) }
+}
+
+// Cómo quedan los gastos por pagar después de anotar o modificar un viaje. montos: { chofer, pioneta }
+// Devuelve sólo los que cambian: sin id son nuevos, y con is_deleted se quitan. Un pago ya hecho no se toca.
+export const pagosAlGuardar = (gastos, viaje, montos) => ['chofer', 'pioneta'].flatMap(rol => {
+    const datos = datosPago(viaje, rol)
+    const { porPagar, pagado } = pagosDelPuesto(gastos, viaje.id, rol, datos.empleadoId)
+    const monto = Number(montos[rol])
+    if (datos.empleadoId && !pagado && monto > 0) return [{ ...porPagar, ...datos, monto }]
+    return porPagar ? [{ ...porPagar, is_deleted: true }] : []
+})
+
+// Pagos de un trabajador en un mes ('AAAA-MM'): días y viajes, lo ya pagado y lo que queda por pagar.
+// Los pagos diarios anotados antes de que existieran los días cuentan como uno.
+export const pagosDelMes = (gastos, categorias, empleadoId, mes) => {
+    const pide = (g) => categorias.find(c => c.id === g.categoriaId)?.pide
+    const suyos = gastos.filter(g => !g.is_deleted && g.empleadoId === empleadoId && ['trabajador', 'viaje'].includes(pide(g)) && g.fecha?.startsWith(mes))
     const sumar = (lista, valor) => lista.reduce((s, g) => s + valor(g), 0)
     return {
-        dias: sumar(suyos, g => g.dias || 1),
+        dias: sumar(suyos.filter(g => pide(g) === 'trabajador'), g => g.dias || 1),
+        viajes: suyos.filter(g => pide(g) === 'viaje').length,
         pagado: sumar(suyos.filter(estaPagado), g => g.monto || 0),
         porPagar: sumar(suyos.filter(g => !estaPagado(g)), g => g.monto || 0),
     }
 }
 
-// Un gasto es de un viaje si tiene su mismo ID. Como un ID puede repetirse, la patente también debe calzar.
+// Un gasto es de un viaje si se anotó junto con él o si tiene su mismo ID.
+// Como un ID puede repetirse, en ese caso la patente también debe calzar.
 export const viajesConId = (viajes, idViaje) => {
     const id = limpiar(idViaje)
     return id ? viajes.filter(v => !v.is_deleted && limpiar(v.folio) === id) : []
 }
 export const gastosDelViaje = (gastos, viaje) => gastos.filter(g =>
-    !g.is_deleted && (!g.patente || g.patente === viaje.patente) && viajesConId([viaje], g.idViaje).length > 0)
+    !g.is_deleted && (g.viajeId ? g.viajeId === viaje.id
+        : (!g.patente || g.patente === viaje.patente) && viajesConId([viaje], g.idViaje).length > 0))
 
 // Búsqueda por ID de viaje, número de orden o referencia, tipo de gasto, trabajador, patente o comentario,
 // con los mismos filtros de los viajes más el de trabajadores.

@@ -64,10 +64,11 @@ export default function GastoForm({ gasto, onListo, onCancelar }) {
 
     const pide = categorias.find(c => c.id === Number(form.categoriaId))?.pide
     const conOrden = pide === 'orden'
-    const esPago = pide === 'trabajador'
+    const conDias = pide === 'trabajador'
+    const esPago = conDias || pide === 'viaje'
     const viajes = viajesConId(fletes, form.idViaje)
     // el pago diario son los días trabajados por el valor del día
-    const monto = esPago ? Number(form.dias) * Number(form.valorDia) : Number(form.monto)
+    const monto = conDias ? Number(form.dias) * Number(form.valorDia) : Number(form.monto)
 
     // Al terminar de escribir el ID, el viaje completa la patente y el conductor. Lo elegido a mano no se cambia.
     const completarConViaje = () => {
@@ -99,8 +100,8 @@ export default function GastoForm({ gasto, onListo, onCancelar }) {
             empleadoId: Number(form.empleadoId) || null,
             bancoId: form.pagado ? Number(form.bancoId) || null : null,
             monto,
-            dias: esPago ? Number(form.dias) : null,
-            valorDia: esPago ? Number(form.valorDia) : null,
+            dias: conDias ? Number(form.dias) : null,
+            valorDia: conDias ? Number(form.valorDia) : null,
         }
         if (gasto) {
             editarGasto(gasto.id, datos)
@@ -182,21 +183,21 @@ export default function GastoForm({ gasto, onListo, onCancelar }) {
                 </select>
             </Campo>
 
-            <div className={esPago ? 'grid grid-cols-2 gap-2' : ''}>
-                {esPago && (
+            <div className={conDias ? 'grid grid-cols-2 gap-2' : ''}>
+                {conDias && (
                     <Campo id="gasto-dias" titulo="Días trabajados">
                         <input id="gasto-dias" type="number" inputMode="numeric" min="1" value={form.dias} onChange={e => set('dias', e.target.value)} className={campo} required />
                     </Campo>
                 )}
-                <Campo id="gasto-monto" titulo={esPago ? 'Valor del día' : 'Monto'}>
+                <Campo id="gasto-monto" titulo={conDias ? 'Valor del día' : 'Monto'}>
                     <div className="relative">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400 font-bold text-lg">$</span>
-                        <input id="gasto-monto" type="number" inputMode="numeric" min="1" value={esPago ? form.valorDia : form.monto} onChange={e => set(esPago ? 'valorDia' : 'monto', e.target.value)}
+                        <input id="gasto-monto" type="number" inputMode="numeric" min="1" value={conDias ? form.valorDia : form.monto} onChange={e => set(conDias ? 'valorDia' : 'monto', e.target.value)}
                             placeholder="0" className={`${campo} pl-8`} required />
                     </div>
                 </Campo>
             </div>
-            {esPago && (
+            {conDias && (
                 <p className="flex items-center justify-between text-sm font-bold text-zinc-300">
                     Total del pago <span className="text-lg text-amber-400">{fmt(monto)}</span>
                 </p>
