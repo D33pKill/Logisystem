@@ -1,6 +1,7 @@
 import { useApp } from '../context/AppContext'
 import { estaPagado, totalViaje } from '../utils/viajes'
 import { ChevronRight, Truck, Receipt, Users } from 'lucide-react'
+import DescargarExcel from '../components/DescargarExcel'
 
 const fmt = (n) => `$${Number(n || 0).toLocaleString('es-CL')}`
 
@@ -83,6 +84,8 @@ export default function InicioView({ onNavigate }) {
                     </button>
                 ))}
             </div>
+
+            <DescargarExcel className="w-full" />
 
             <section>
                 <div className="flex items-baseline justify-between mb-2">

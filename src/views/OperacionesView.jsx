@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext'
 import { FileText, DollarSign } from 'lucide-react'
 import FleteForm from '../components/FleteForm'
 import GastoForm from '../components/GastoForm'
+import DescargarExcel from '../components/DescargarExcel'
 import ViajesList from './ViajesList'
 import GastosList from './GastosList'
 import { estaPagado } from '../utils/viajes'
@@ -72,9 +73,12 @@ export default function OperacionesView({ destino = {} }) {
     return (
         <div className="pb-6">
             {/* Header */}
-            <div className="pt-6 pb-5">
-                <h1 className="text-2xl font-bold text-zinc-100">Operaciones</h1>
-                <p className="text-zinc-500 text-sm">Registra viajes y gastos</p>
+            <div className="pt-6 pb-5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                    <h1 className="text-2xl font-bold text-zinc-100">Operaciones</h1>
+                    <p className="text-zinc-500 text-sm">Registra viajes y gastos</p>
+                </div>
+                <DescargarExcel className="shrink-0" />
             </div>
 
             {/* Tabs */}
