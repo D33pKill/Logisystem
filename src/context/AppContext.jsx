@@ -350,6 +350,8 @@ export const AppProvider = ({ children }) => {
         empleadoId: data.empleadoId || null,
         nombreEmpleado: empleados.find(e => e.id === data.empleadoId)?.nombre || null,
         bancoId: data.bancoId,
+        dias: data.dias || null, // sólo en el pago diario
+        valorDia: data.valorDia || null,
         monto: data.monto,
         descripcion: data.descripcion?.trim() || '',
     })
@@ -384,7 +386,7 @@ export const AppProvider = ({ children }) => {
         setGastosState(prev => prev.map(x => x.id === id ? { ...x, ...cambios } : x))
         const tipo = nombreCategoria(previo.categoriaId)
         const detalle = detalleCambios({ ...previo, tipo }, { ...cambios, tipo: nombreCategoria(cambios.categoriaId) },
-            { fecha: 'fecha', tipo: 'tipo', referencia: 'referencia', orden: 'orden', idViaje: 'ID de viaje', patente: 'patente', nombreEmpleado: 'trabajador', monto: 'monto', descripcion: 'comentario' })
+            { fecha: 'fecha', tipo: 'tipo', referencia: 'referencia', orden: 'orden', idViaje: 'ID de viaje', patente: 'patente', nombreEmpleado: 'trabajador', dias: 'días trabajados', valorDia: 'valor del día', monto: 'monto', descripcion: 'comentario' })
         logAction('Modificó gasto', `${tipo}${detalle ? ' - ' + detalle : ''}`)
     }
 

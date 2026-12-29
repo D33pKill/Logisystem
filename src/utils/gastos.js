@@ -1,4 +1,4 @@
-import { filtrarLista, limpiar } from './viajes'
+import { estaPagado, filtrarLista, limpiar } from './viajes'
 
 // Tipos de gasto que piden algo más que el monto.
 // 'orden': número de referencia o de orden, y patente. 'trabajador': a quién se le paga; la patente es opcional.
@@ -16,6 +16,19 @@ export const conTiposNuevos = (categorias) => {
     const actuales = categorias.map(c => ({ ...c, ...(!c.pide && { pide: TIPOS.find(t => mismoNombre(t, c))?.pide }) }))
     const faltan = TIPOS.filter(t => !actuales.some(c => c.id === t.id || (!c.is_deleted && mismoNombre(t, c))))
     return [...actuales, ...faltan.map(t => ({ ...t, is_deleted: false }))]
+}
+
+// Pago diario de un trabajador en un mes ('AAAA-MM'): días, lo ya pagado y lo que queda por pagar.
+// Los anotados antes de que existieran los días cuentan como uno.
+export const pagoDiarioDelMes = (gastos, categorias, empleadoId, mes) => {
+    const tipos = categorias.filter(c => c.pide === 'trabajador').map(c => c.id)
+    const suyos = gastos.filter(g => !g.is_deleted && g.empleadoId === empleadoId && tipos.includes(g.categoriaId) && g.fecha?.startsWith(mes))
+    const sumar = (lista, valor) => lista.reduce((s, g) => s + valor(g), 0)
+    return {
+        dias: sumar(suyos, g => g.dias || 1),
+        pagado: sumar(suyos.filter(estaPagado), g => g.monto || 0),
+        porPagar: sumar(suyos.filter(g => !estaPagado(g)), g => g.monto || 0),
+    }
 }
 
 // Un gasto es de un viaje si tiene su mismo ID. Como un ID puede repetirse, la patente también debe calzar.

@@ -61,21 +61,24 @@ const fletes = [
     }
 })
 
+// el pago diario va como [días trabajados, valor del día]
+const montoDe = (monto) => Array.isArray(monto) ? { dias: monto[0], valorDia: monto[1], monto: monto[0] * monto[1] } : { monto }
+
 // [hace cuántos días, camión, categoría, trabajador, [ID de viaje, orden, referencia], banco, monto, comentario, pagado]
 const gastos = [
-    [0, null, 101, 4, [], null, 35000, 'Día completo', false],
-    [1, null, 101, 5, [], null, 35000, 'Día completo', false],
-    [2, null, 101, 4, [], null, 35000, 'Día completo', false],
+    [0, null, 101, 4, [], null, [1, 35000], 'Día completo', false],
+    [1, null, 101, 5, [], null, [1, 35000], 'Día completo', false],
+    [2, null, 101, 4, [], null, [1, 35000], 'Día completo', false],
     [3, 1, 1, null, [], 1, 85000, 'Petróleo', true],
     [4, 3, 102, 3, ['70116', '88231', ''], null, 68000, 'Caja de cerámica rota en la descarga', false],
-    [5, null, 101, 5, [], 4, 35000, 'Día completo', true],
+    [5, null, 101, 5, [], 4, [3, 35000], 'Tres días seguidos', true],
     [6, 2, 104, 2, ['70111', '', 'R-4471'], null, 45000, 'Devolución entregada dos días tarde', false],
     [9, 3, 3, null, [], 2, 140000, 'Cambio de aceite', true],
     [15, 4, 103, 2, ['70105', '87950', 'R-4390'], 1, 90000, 'Mueble perdido', true],
     [18, 2, 2, null, [], 4, 22000, 'Peajes ruta 5', true],
 ].map(([dias, camionId, categoriaId, empleadoId, [idViaje = '', orden = '', referencia = ''], bancoId, monto, descripcion, pagado], i, lista) => ({
     id: 2000 + lista.length - i, fecha: hace(dias), camionId, patente: camionId ? patente(camionId) : '', categoriaId,
-    empleadoId, nombreEmpleado: nombre(empleadoId), idViaje, orden, referencia, bancoId, monto, descripcion, numFotos: 0, pagado, fechaPago: pagado ? creado.creadoEn : null, ...creado,
+    empleadoId, nombreEmpleado: nombre(empleadoId), idViaje, orden, referencia, bancoId, ...montoDe(monto), descripcion, numFotos: 0, pagado, fechaPago: pagado ? creado.creadoEn : null, ...creado,
 }))
 
 const abonos = [[1, 60000], [2, 40000], [4, 30000]].map(([empleadoId, monto], i) => {

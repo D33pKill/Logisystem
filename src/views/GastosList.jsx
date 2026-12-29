@@ -23,6 +23,7 @@ function GastoCard({ gasto, tipo, banco, abrir, onEditado }) {
     const [fotos, setFotos] = useState(null)
     const pagado = estaPagado(gasto)
     const datos = [
+        gasto.dias > 0 && `${gasto.dias} día${gasto.dias !== 1 ? 's' : ''}`,
         gasto.idViaje && `Viaje: ${gasto.idViaje}`,
         gasto.orden && `Orden: ${gasto.orden}`,
         gasto.referencia && `Ref: ${gasto.referencia}`,
@@ -83,7 +84,9 @@ function GastoCard({ gasto, tipo, banco, abrir, onEditado }) {
                                 ['ID de viaje', gasto.idViaje],
                                 ['Camión', [gasto.patente, camiones.find(c => c.id === gasto.camionId)?.modelo].filter(Boolean).join(' · ')],
                                 ['Trabajador', gasto.nombreEmpleado],
-                                ['Monto', isAdmin && fmt(gasto.monto)],
+                                ['Días trabajados', gasto.dias > 0 && gasto.dias],
+                                ['Valor del día', isAdmin && gasto.dias > 0 && fmt(gasto.valorDia)],
+                                [gasto.dias > 0 ? 'Total' : 'Monto', isAdmin && fmt(gasto.monto)],
                                 ['Pago', pagado ? `Pagado${banco ? ` con ${banco}` : ''}` : 'Por pagar'],
                                 ['Comentario', gasto.descripcion],
                             ]} />

@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useApp } from '../context/AppContext'
+import Detalle from '../components/Detalle'
 import { fechaHoy } from '../utils/fecha'
+import { pagoDiarioDelMes } from '../utils/gastos'
 import { generarLiquidacionPDF } from '../utils/liquidacionPDF'
 import {
     Users, Plus, Pencil, Trash2, X, CheckCircle, User, Phone,
@@ -490,10 +492,10 @@ function CardTrabajador({ emp, onOpen, onEdit, onDelete, isAdmin }) {
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
-// Panel Liquidaciones (sin cambios funcionales)
+// Panel Liquidaciones
 // ──────────────────────────────────────────────────────────────────────────────
 function PanelLiquidaciones() {
-    const { empleados, abonos, fletes, maestros, addAbono, deleteAbono, isAdmin, getMesActual } = useApp()
+    const { empleados, abonos, fletes, gastos, maestros, addAbono, deleteAbono, isAdmin, getMesActual } = useApp()
     const activos = empleados.filter(e => !e.is_deleted)
     const mesActual = getMesActual()
     const [expanded, setExpanded] = useState(null)
@@ -535,7 +537,7 @@ function PanelLiquidaciones() {
             {activos.length === 0 && <div className="text-center py-10 text-zinc-600 text-sm">Sin trabajadores.</div>}
             {activos.map(emp => {
                 const lista = abonosDe(emp.id)
-                const total = totalAbonos(emp.id)
+                const diario = pagoDiarioDelMes(gastos, maestros.categoriasGasto, emp.id, mesActual)
                 const isOpen = expanded === emp.id
                 return (
                     <div key={emp.id} className="glass-dark rounded-2xl border border-dark-border overflow-hidden">
@@ -549,6 +551,7 @@ function PanelLiquidaciones() {
                                     {viajesComoPioneta(emp.id) > 0 && (
                                         <p className="text-xs text-zinc-500">{viajesComoPioneta(emp.id)} viaje{viajesComoPioneta(emp.id) !== 1 ? 's' : ''} como pioneta</p>
                                     )}
+                                    {diario.dias > 0 && <p className="text-xs text-zinc-500">{diario.dias} día{diario.dias !== 1 ? 's' : ''} con pago diario</p>}
                                 </div>
                             </div>
                             <div className="flex items-center gap-3">
@@ -568,6 +571,17 @@ function PanelLiquidaciones() {
                                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }}
                                     className="border-t border-dark-border">
                                     <div className="p-4 space-y-3 bg-zinc-900/40">
+                                        {isAdmin && diario.dias > 0 && (
+                                            <div>
+                                                <p className="text-sm font-bold text-zinc-200 mb-2">Pago diario de este mes</p>
+                                                <Detalle filas={[
+                                                    ['Días trabajados', diario.dias],
+                                                    ['Ya pagado', fmt(diario.pagado)],
+                                                    ['Por pagar', fmt(diario.porPagar)],
+                                                ]} />
+                                                <p className="mt-2 text-xs text-zinc-500">Es sólo un aviso: no está restado del líquido.</p>
+                                            </div>
+                                        )}
                                         {lista.length > 0 ? lista.map(a => (
                                             <div key={a.id} className="flex items-center justify-between p-3 bg-zinc-800/60 rounded-xl">
                                                 <div>
