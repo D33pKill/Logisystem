@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Eraser, Pencil } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useApp } from '../context/AppContext'
+import BultoDanado from '../components/BultoDanado'
 import Detalle, { VerDetalle } from '../components/Detalle'
 import FleteForm from '../components/FleteForm'
 import FotosViaje from '../components/FotosViaje'
@@ -78,6 +79,7 @@ function ViajeCard({ viaje, tipoNombre, abrir, onEditado }) {
                     <p className="flex items-center gap-2 font-bold text-zinc-200"><span className="patente">{viaje.patente}</span><span className="truncate">Viaje {viaje.folio || 'sin folio'}</span></p>
                     <p className="text-xs text-zinc-500 break-words">{viaje.fecha}{tipoNombre ? ` · ${tipoNombre}` : ''}{viaje.nombreEmpleado ? ` · ${viaje.nombreEmpleado}` : ''}</p>
                     {viaje.nombrePioneta && <p className="text-xs text-zinc-500 truncate">Pioneta: {viaje.nombrePioneta}</p>}
+                    {viaje.bultoDanado && <p className="text-xs font-bold text-rose-400">Bulto dañado{viaje.cantidadDano ? ` (${viaje.cantidadDano})` : ''}</p>}
                     <p className="text-xs text-zinc-600 truncate">
                         Proforma: {viaje.proforma || '—'} · Factura: {viaje.factura || '—'}{viaje.numFotos ? ` · ${viaje.numFotos} foto${viaje.numFotos !== 1 ? 's' : ''}` : ''}
                     </p>
@@ -118,6 +120,7 @@ function ViajeCard({ viaje, tipoNombre, abrir, onEditado }) {
                             <Pencil className="w-4 h-4" /> Modificar viaje
                         </button>
                     )}
+                    <BultoDanado viaje={viaje} soloVer={pagado} />
                     <GastosDelViaje gastos={gastosDelViaje(gastos, viaje)} categorias={maestros.categoriasGasto} conMontos={isAdmin} />
                     <div className="grid grid-cols-2 gap-2">
                         <label className="text-xs font-bold text-zinc-400">Proforma
@@ -170,7 +173,7 @@ function BorrarProforma({ numero, cantidad, ocultos, onBorrar }) {
     )
 }
 
-const SIN_FILTRO = { texto: '', desde: '', hasta: '', patentes: [], proforma: '' }
+const SIN_FILTRO = { texto: '', desde: '', hasta: '', patentes: [], proforma: '', conDano: false }
 
 export default function ViajesList({ pagados, abrir }) {
     const { fletes, maestros, isAdmin, borrarProforma, devolverProforma } = useApp()
@@ -189,7 +192,7 @@ export default function ViajesList({ pagados, abrir }) {
     const conFechas = filtro.desde || filtro.hasta
     const conPatentes = filtro.patentes.length > 0
     const conProforma = filtro.proforma.trim()
-    const filtrando = texto || conFechas || conPatentes || conProforma
+    const filtrando = texto || conFechas || conPatentes || conProforma || filtro.conDano
     const patentes = [...new Set(viajes.map(v => v.patente))].sort()
     // las proformas se manejan sólo en los viajes por cobrar
     const porCobrar = pagados ? [] : viajes.filter(v => !estaPagado(v))
@@ -203,7 +206,7 @@ export default function ViajesList({ pagados, abrir }) {
 
     const lista = encontrados.filter(f => estaPagado(f) === pagados)
     // al buscar un número, patente o proforma también se mira la otra pestaña
-    const otros = texto || conPatentes || conProforma ? encontrados.filter(f => estaPagado(f) !== pagados) : []
+    const otros = texto || conPatentes || conProforma || filtro.conDano ? encontrados.filter(f => estaPagado(f) !== pagados) : []
     const total = lista.reduce((s, f) => s + totalViaje(f), 0)
     const nombreOtros = pagados ? 'por cobrar' : 'ya pagados'
 
@@ -256,8 +259,21 @@ export default function ViajesList({ pagados, abrir }) {
                             )}
                         </div>
                     )}
+                    {!pagados && (
+                        <div role="group" aria-label="Filtrar por bulto dañado">
+                            <p className="text-xs font-bold text-zinc-400 mb-1">Bultos dañados</p>
+                            <div className="flex flex-wrap gap-2">
+                                {[[false, 'Todos los viajes'], [true, `Solo con daño (${porCobrar.filter(v => v.bultoDanado).length})`]].map(([valor, nombre]) => (
+                                    <button key={nombre} type="button" onClick={() => filtrar({ conDano: valor })} aria-pressed={filtro.conDano === valor}
+                                        className={`h-11 px-4 rounded-lg border-2 text-sm font-bold ${filtro.conDano !== valor ? 'border-zinc-700 text-zinc-300' : valor ? 'bg-rose-500 border-rose-500 text-white' : 'border-amber-500 text-amber-400'}`}>
+                                        {nombre}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                     <Fechas desde={filtro.desde} hasta={filtro.hasta} onChange={filtrar} />
-                    {(conFechas || conPatentes || conProforma) && (
+                    {(conFechas || conPatentes || conProforma || filtro.conDano) && (
                         <button type="button" onClick={quitarFiltros} className="h-10 px-1 text-sm font-bold text-amber-400 underline">
                             Quitar filtros y ver todos
                         </button>
@@ -274,7 +290,7 @@ export default function ViajesList({ pagados, abrir }) {
                 <p className={`text-center text-sm text-zinc-500 ${otros.length ? 'py-3' : 'py-12'}`}>
                     {!filtrando ? (pagados ? 'Aún no hay viajes pagados.' : 'No hay viajes por cobrar.')
                         : otros.length ? `No está en los viajes ${pagados ? 'pagados' : 'por cobrar'}.`
-                            : texto ? `No encontré ningún viaje con "${texto}"${conFechas || conPatentes || conProforma ? ' y esos filtros' : ''}.`
+                            : texto ? `No encontré ningún viaje con "${texto}"${conFechas || conPatentes || conProforma || filtro.conDano ? ' y esos filtros' : ''}.`
                                 : `No hay viajes ${pagados ? 'pagados' : 'por cobrar'} con esos filtros.`}
                 </p>
             )}

@@ -22,8 +22,9 @@ const operar = async (modo, accion) => {
     })
 }
 
-// clave: el id del viaje, o claveGasto(id) para un gasto
+// clave: el id del viaje, claveGasto(id) para un gasto, o claveDano(id, 'hoja' | 'bulto') para un bulto dañado
 export const claveGasto = (id) => `gasto-${id}`
+export const claveDano = (viajeId, cual) => `dano-${cual}-${viajeId}`
 export const guardarFotos = (clave, fotos) =>
     operar('readwrite', s => fotos.length ? s.put(fotos, clave) : s.delete(clave))
 

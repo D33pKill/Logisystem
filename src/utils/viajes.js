@@ -62,9 +62,10 @@ export const filtrarLista = (lista, { texto = '', desde = '', hasta = '', patent
 
 // Búsqueda por ID de viaje (folio), proforma, factura o patente y, si se eligió, sólo de una proforma.
 // Una proforma que existe tal cual trae sólo sus viajes (la 12 no trae la 123); si no existe, sirve
-// como parte del número.
-export const buscarViajes = (viajes, { proforma = '', ...filtro }) => {
+// como parte del número. conDano deja sólo los que vienen con un bulto dañado.
+export const buscarViajes = (viajes, { proforma = '', conDano = false, ...filtro }) => {
     const hayProforma = viajes.some(v => mismaProforma(v.proforma, proforma))
-    const suyos = viajes.filter(v => hayProforma ? mismaProforma(v.proforma, proforma) : limpiar(v.proforma).includes(limpiar(proforma)))
+    const suyos = viajes.filter(v => (!conDano || v.bultoDanado) &&
+        (hayProforma ? mismaProforma(v.proforma, proforma) : limpiar(v.proforma).includes(limpiar(proforma))))
     return filtrarLista(suyos, filtro, v => [v.folio, v.proforma, v.factura, v.patente])
 }

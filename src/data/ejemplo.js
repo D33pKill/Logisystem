@@ -22,6 +22,13 @@ const empleados = [
 const nombre = (id) => empleados.find(e => e.id === id)?.nombre || null
 const patente = (id) => camiones.find(c => c.id === id).patente
 
+// Viajes que vinieron con bultos dañados: { ID de viaje: [cantidad, información] }
+const danos = {
+    70116: [2, 'Dos cajas de cerámica rotas en la descarga'],
+    70110: [1, 'Televisor con la pantalla trizada'],
+    70103: [1, 'Silla con una pata quebrada'],
+}
+
 // [hace cuántos días, camión, chofer, pioneta, tipo de operación, neto, con IVA, proforma, factura, pagado]
 const fletes = [
     [1, 1, 1, 5, 1, 180000, true, '', '', false],
@@ -43,10 +50,12 @@ const fletes = [
     [26, 1, 1, 4, 1, 180000, true, '4488', '881', true],
 ].map(([dias, camionId, empleadoId, pionetaId, tipoOperacionId, neto, aplicarIva, proforma, factura, pagado], i, lista) => {
     const iva = aplicarIva ? Math.round(neto * 0.19) : 0
+    const folio = String(70101 + lista.length - 1 - i)
+    const [cantidadDano, detalleDano] = danos[folio] || [null, '']
     return {
         id: 1000 + lista.length - i, fecha: hace(dias), camionId, patente: patente(camionId),
         empleadoId, nombreEmpleado: nombre(empleadoId), pionetaId, nombrePioneta: nombre(pionetaId),
-        folio: String(70101 + lista.length - 1 - i), montoCliente: neto, tipoOperacionId, aplicarIva,
+        folio, bultoDanado: folio in danos, cantidadDano, detalleDano, montoCliente: neto, tipoOperacionId, aplicarIva,
         montoBase: neto, iva, montoTotal: neto + iva, proforma, factura, numFotos: 0,
         pagado, fechaPago: pagado ? creado.creadoEn : null, tarifaCamion: null, utilidad: null, descripcion: '', ...creado,
     }
